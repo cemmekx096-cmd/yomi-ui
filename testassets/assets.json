@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "_catatan": "Isi daftar aset uji di bawah. Pakai media berlisensi bebas dan ukuran kecil. Hosting disarankan di GitHub Releases repo sendiri. sha256 boleh kosong saat pertama kali, nilainya akan dicetak di log build.",
+  "_contoh": {
+    "name": "sample.mp4",
+    "url": "https://github.com/AKUN/yomi-download/releases/download/testassets/sample.mp4",
+    "sha256": "",
+    "dest": "videos"
+  },
+  "assets": []
+}
