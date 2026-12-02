@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Yomi UI</string>
+
+    <!-- Layar info build -->
+    <string name="build_info_title">Info build</string>
+    <string name="build_info_stage">Tahap</string>
+    <string name="build_info_version">Versi</string>
+    <string name="build_info_app_id">ID aplikasi</string>
+    <string name="build_info_commit">Commit</string>
+    <string name="build_info_time">Waktu build</string>
+    <string name="build_info_local_build">build lokal</string>
+    <string name="build_info_hint">Kalau layar ini muncul, jalur build sudah beres. Pastikan angka commit sama dengan yang di GitHub, lalu lanjut ke tahap berikutnya.</string>
+
+    <!-- Layar aset uji (T1) -->
+    <string name="assets_open">Buka aset uji</string>
+    <string name="assets_title">Aset uji</string>
+    <string name="assets_back">Kembali</string>
+    <string name="assets_loading">Memuat indeks aset…</string>
+    <string name="assets_not_downloaded">Aset uji belum diunduh. Isi testassets/assets.json, lalu jalankan scripts/fetch_test_assets.py (workflow GitHub melakukannya otomatis).</string>
+    <string name="assets_unreadable">Indeks aset tidak bisa dibaca: %1$s</string>
+    <string name="assets_summary_title">Ringkasan</string>
+    <string name="assets_summary_posters">Poster: %1$d dari %2$d berhasil</string>
+    <string name="assets_summary_videos">Video: %1$d di APK, %2$d stream, %3$d gagal</string>
+    <string name="assets_summary_size">Ukuran aset di dalam APK: %1$s</string>
+    <string name="assets_summary_episodes">Total episode uji: %1$d</string>
+    <string name="assets_summary_generated">Indeks dibuat: %1$s</string>
+    <string name="assets_series_title">Judul uji</string>
+    <string name="assets_videos_title">Video</string>
+    <string name="assets_posters_title">Poster</string>
+    <string name="assets_series_meta">%1$d episode · %2$s · %3$s</string>
+    <string name="assets_series_demo">%1$d ditonton · %2$d baru · %3$d terunduh</string>
+    <string name="assets_favorite">Disukai</string>
+    <string name="assets_kind_mp4">MP4</string>
+    <string name="assets_kind_hls">HLS</string>
+    <string name="assets_status_ok">OK</string>
+    <string name="assets_status_failed">Gagal</string>
+    <string name="assets_status_stream">Stream saja</string>
+    <string name="assets_video_meta">%1$s · %2$s · %3$s</string>
+    <string name="assets_poster_meta">%1$s · %2$s</string>
+</resources>

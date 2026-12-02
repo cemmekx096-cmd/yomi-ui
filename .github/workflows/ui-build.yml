@@ -1,86 +1,114 @@
-# Workflow build APK UI. Letakkan di .github/workflows/ui-build.yml pada branch ui.
-# Hanya berjalan untuk push ke branch ui (dan manual lewat tombol Run workflow).
-name: UI build (branch ui)
+name: ui-build
 
+# Workflow hanya berjalan untuk branch utama (main atau master), sesuai pelajaran di serah terima.
 on:
   push:
-    branches: [ui]
+    branches: [main, master]
+  pull_request:
   workflow_dispatch:
 
-# Batalkan build lama di branch yang sama bila ada push baru.
 concurrency:
   group: ui-build-${{ github.ref }}
   cancel-in-progress: true
-
-permissions:
-  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    steps:
-      - name: Checkout
-        # Bila versi ini gagal, turunkan ke actions/checkout@v5 atau @v4.
-        uses: actions/checkout@v6
 
-      - name: Setup JDK 17
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle
+      - name: Pasang Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Izinkan gradlew dieksekusi
-        run: chmod +x gradlew
-
-      # Aset uji (video, subtitle, gambar) diunduh sesuai testassets/assets.json.
-      - name: Cache aset uji
-        uses: actions/cache@v4
         with:
-          path: .testassets-cache
-          key: testassets-${{ hashFiles('testassets/assets.json') }}
+          gradle-version: "8.13"
 
-      - name: Unduh aset uji
-        run: python3 scripts/fetch_test_assets.py
-
-      # Opsional tapi disarankan: keystore debug tetap supaya APK baru bisa menimpa APK lama.
-      - name: Pulihkan keystore debug (opsional)
+      - name: Siapkan keystore debug tetap
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -n "$DEBUG_KEYSTORE_B64" ]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-            echo "Keystore debug dipulihkan dari secret."
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > app/debug.keystore
+            echo "Keystore debug tetap dipakai."
           else
-            echo "Secret DEBUG_KEYSTORE_B64 kosong. Memakai keystore debug baru, APK tidak bisa menimpa APK lama."
+            echo "::warning::Secret DEBUG_KEYSTORE_B64 kosong. APK memakai keystore acak dan TIDAK bisa menimpa APK lama."
           fi
 
-      - name: Unit test
-        run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Cache aset uji
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/testassets
+          key: testassets-${{ hashFiles('testassets/assets.json', 'scripts/fetch_test_assets.py') }}
 
-      # -PappIdSuffix=.ui membuat APK UI berdampingan dengan APK Yomi (lihat langkah-git-yomi-ui.md).
-      - name: Build APK debug
-        run: ./gradlew assembleDebug -PappIdSuffix=.ui --stacktrace
+      - name: Unduh dan periksa aset uji
+        shell: bash
+        run: python3 scripts/fetch_test_assets.py
+
+      - name: Unit test dan build APK debug
+        shell: bash
+        run: |
+          gradle :app:testDebugUnitTest :app:assembleDebug \
+            -PappIdSuffix=.ui \
+            -PgitSha="${GITHUB_SHA::7}" \
+            -PbuildTime="$(date -u +%Y-%m-%dT%H:%MZ)" \
+            --stacktrace 2>&1 | tee build-log.txt
+
+      - name: Ringkasan hasil
+        if: success()
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          {
+            echo "## Build berhasil"
+            echo "- Berkas: \`$(basename "$APK")\`"
+            echo "- Ukuran: $(du -h "$APK" | cut -f1)"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Unduh APK di bagian Artifacts di bawah halaman ini."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Ringkasan galat
+        if: failure()
+        run: |
+          {
+            echo "## Build gagal"
+            if [ -f build-log.txt ]; then
+              echo "Salin bagian ini ke chat:"
+              echo
+              echo '```'
+              grep -nE "^e: |error:|FAILED|What went wrong|Execution failed|Could not |Unresolved reference" build-log.txt | head -n 40 || true
+              echo '```'
+              echo
+              echo "Cuplikan akhir log:"
+              echo '```'
+              tail -n 40 build-log.txt
+              echo '```'
+            else
+              echo "Gagal sebelum Gradle berjalan. Lihat langkah 'Unduh dan periksa aset uji' di atas."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Unggah APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: yomi-ui-debug-${{ github.run_number }}
-          path: |
-            app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
 
-      - name: Unggah laporan tes (bila gagal)
+      - name: Unggah laporan saat gagal
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: laporan-tes-${{ github.run_number }}
+          name: laporan-gagal-${{ github.run_number }}
           path: |
-            **/build/reports/tests/
+            build-log.txt
+            app/build/reports/
+            app/build/test-results/
           if-no-files-found: ignore
-          retention-days: 7

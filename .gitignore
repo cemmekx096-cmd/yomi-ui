@@ -1,4 +1,15 @@
+# Gradle dan build
+.gradle/
+build/
+local.properties
 
-# Aset uji (diunduh workflow)
-.testassets-cache/
+# IDE
+.idea/
+*.iml
+
+# Rahasia dan hasil unduhan workflow (jangan di-commit)
+app/debug.keystore
 app/src/main/assets/testassets/
+
+# OS
+.DS_Store

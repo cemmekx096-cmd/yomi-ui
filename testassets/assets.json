@@ -1,11 +1,197 @@
 {
-  "version": 1,
-  "_catatan": "Isi daftar aset uji di bawah. Pakai media berlisensi bebas dan ukuran kecil. Hosting disarankan di GitHub Releases repo sendiri. sha256 boleh kosong saat pertama kali, nilainya akan dicetak di log build.",
-  "_contoh": {
-    "name": "sample.mp4",
-    "url": "https://github.com/AKUN/yomi-download/releases/download/testassets/sample.mp4",
-    "sha256": "",
-    "dest": "videos"
-  },
-  "assets": []
+  "_petunjuk": [
+    "Berkas ini diisi pemilik proyek. Skrip scripts/fetch_test_assets.py membacanya.",
+    "posters: id (huruf kecil, angka, - atau _), title, url, sha256 (opsional, kosongkan bila belum tahu), required (bawaan false).",
+    "videos: mode 'bundle' = diunduh dan dimasukkan ke APK; mode 'stream' = tidak diunduh, hanya dicatat (diputar lewat URL di tahap player).",
+    "videos: kind 'mp4' atau 'hls'. HLS (.m3u8) otomatis jadi 'stream' karena tidak bisa dijadikan satu berkas.",
+    "required true = build GAGAL bila aset ini tidak bisa diunduh. required false = hanya peringatan.",
+    "series: judul uji untuk grid dan halaman anime. Episode n memakai video ke ((n-1) mod jumlah video), jadi episode 1-7 = video 1-7, lalu berulang.",
+    "series.demo: keadaan palsu untuk menguji lencana poster (disukai, ditonton, episode baru, terunduh)."
+  ],
+
+  "posters": [
+    {
+      "id": "remarried-empress",
+      "title": "The Remarried Empress",
+      "url": "https://media.themoviedb.org/t/p/w1000_and_h563_face/sDz8O6EoKYbO3XvVKFl3x28Sqxc.jpg",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "perfect-crown",
+      "title": "Perfect Crown",
+      "url": "https://media.themoviedb.org/t/p/w1000_and_h563_face/l5F7zrjACILbCwYAozRs74q3W18.jpg",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "true-beauty",
+      "title": "True Beauty",
+      "url": "https://media.themoviedb.org/t/p/w1000_and_h563_face/leayUtGLqhM82PmiquVubdS4ImL.jpg",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "shrouding-the-heavens",
+      "title": "Shrouding The Heavens",
+      "url": "https://wsrv.nl/?url=vcover-hz-pic.wetvinfo.com/vcover_hz_pic/0/trgza49c2hkavdx1711519375627/0?imageMogr2/thumbnail/NaNx",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "love-runner",
+      "title": "Love Runner",
+      "url": "https://media.themoviedb.org/t/p/w1000_and_h563_face/wxSKrIneOu2pQBnKxgZrve9yiIU.jpg",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "hidden-love",
+      "title": "Hidden Love",
+      "url": "https://media.themoviedb.org/t/p/w1000_and_h563_face/rtmtyqzaS0uJvVY5MNjhWImqhsh.jpg",
+      "sha256": "",
+      "required": false
+    }
+  ],
+
+  "videos": [
+    {
+      "id": "bbb-360-10s-30mb",
+      "label": "Big Buck Bunny 360p 10s (30 MB)",
+      "kind": "mp4",
+      "mode": "stream",
+      "url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_30MB.mp4",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "w3schools-bbb",
+      "label": "W3Schools Big Buck Bunny",
+      "kind": "mp4",
+      "mode": "bundle",
+      "url": "https://www.w3schools.com/html/mov_bbb.mp4",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "apple-bipbop-hls",
+      "label": "Apple BipBop (HLS multi-kualitas)",
+      "kind": "hls",
+      "mode": "stream",
+      "url": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "bbb-360-10s-1mb",
+      "label": "Big Buck Bunny 360p 10s (1 MB)",
+      "kind": "mp4",
+      "mode": "bundle",
+      "url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "samplefiles-sample",
+      "label": "Samplefiles sample.mp4",
+      "kind": "mp4",
+      "mode": "bundle",
+      "url": "https://www.samplefiles.online/files/sample.mp4",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "vjs-oceans",
+      "label": "Video.js oceans.mp4",
+      "kind": "mp4",
+      "mode": "bundle",
+      "url": "http://vjs.zencdn.net/v/oceans.mp4",
+      "sha256": "",
+      "required": false
+    },
+    {
+      "id": "w3c-sintel-trailer",
+      "label": "Sintel trailer (W3C)",
+      "kind": "mp4",
+      "mode": "bundle",
+      "url": "https://media.w3.org/2010/05/sintel/trailer.mp4",
+      "sha256": "",
+      "required": false
+    }
+  ],
+
+  "series": [
+    {
+      "id": "remarried-empress",
+      "title": "The Remarried Empress",
+      "posterId": "remarried-empress",
+      "description": "Seorang permaisuri yang tersisih dari istana diam-diam menyusun rencana untuk merebut kembali kehormatannya. Intrik kerajaan, kontrak rahasia, dan seorang pangeran yang sulit ditebak membuat setiap episode penuh kejutan. (Sinopsis palsu untuk uji tampilan.)",
+      "genres": ["Drama", "Romantis", "Fantasi", "Intrik Istana"],
+      "status": "ONGOING",
+      "languageTag": "ko",
+      "languageLabel": "Korea",
+      "episodes": 12,
+      "demo": { "favorite": true, "watched": 5, "newEpisodes": 2, "downloaded": 3 }
+    },
+    {
+      "id": "perfect-crown",
+      "title": "Perfect Crown",
+      "posterId": "perfect-crown",
+      "description": "Dua orang dari dunia yang berbeda dipertemukan oleh pernikahan yang diatur demi tahta. Di balik gaun megah dan upacara resmi, keduanya belajar bahwa mahkota paling sempurna pun ada harganya. (Sinopsis palsu untuk uji tampilan.)",
+      "genres": ["Drama", "Romantis", "Kerajaan"],
+      "status": "COMPLETED",
+      "languageTag": "ko",
+      "languageLabel": "Korea",
+      "episodes": 16,
+      "demo": { "favorite": true, "watched": 16, "newEpisodes": 0, "downloaded": 4 }
+    },
+    {
+      "id": "true-beauty",
+      "title": "True Beauty",
+      "posterId": "true-beauty",
+      "description": "Seorang siswi yang selalu menyembunyikan wajah aslinya pindah ke sekolah baru dan terjebak di antara dua teman sekelas yang sifatnya bertolak belakang. Komedi canggung, salah paham, dan rahasia yang hampir terbongkar. (Sinopsis palsu untuk uji tampilan.)",
+      "genres": ["Romantis", "Komedi", "Sekolah"],
+      "status": "COMPLETED",
+      "languageTag": "ko",
+      "languageLabel": "Korea",
+      "episodes": 7,
+      "demo": { "favorite": false, "watched": 0, "newEpisodes": 0, "downloaded": 2 }
+    },
+    {
+      "id": "shrouding-the-heavens",
+      "title": "Shrouding The Heavens",
+      "posterId": "shrouding-the-heavens",
+      "description": "Seorang pemuda dari desa terpencil menemukan peninggalan kuno yang mengubah takdirnya. Perjalanannya melintasi sekte, kerajaan, dan medan perang menuntutnya tumbuh jauh lebih kuat dari yang pernah ia bayangkan. (Sinopsis palsu untuk uji tampilan.)",
+      "genres": ["Aksi", "Fantasi", "Petualangan", "Seni Bela Diri"],
+      "status": "ONGOING",
+      "languageTag": "zh",
+      "languageLabel": "Mandarin",
+      "episodes": 24,
+      "demo": { "favorite": true, "watched": 12, "newEpisodes": 4, "downloaded": 0 }
+    },
+    {
+      "id": "love-runner",
+      "title": "Love Runner",
+      "posterId": "love-runner",
+      "description": "Seorang pelari muda yang cedera berjuang kembali ke lintasan sambil menjaga rahasia yang bisa mengubah hubungannya dengan sang pelatih. Setiap lomba menjadi ujian bagi tubuh dan hatinya. (Sinopsis palsu untuk uji tampilan.)",
+      "genres": ["Romantis", "Olahraga", "Drama"],
+      "status": "ON_HIATUS",
+      "languageTag": "zh",
+      "languageLabel": "Mandarin",
+      "episodes": 10,
+      "demo": { "favorite": false, "watched": 3, "newEpisodes": 0, "downloaded": 0 }
+    },
+    {
+      "id": "hidden-love",
+      "title": "Hidden Love",
+      "posterId": "hidden-love",
+      "description": "Dua sahabat masa sekolah bertemu lagi bertahun-tahun kemudian, masing-masing menyimpan perasaan yang tak pernah terucap. Kenangan lama dan kesempatan kedua perlahan menggeser jarak di antara mereka. (Sinopsis palsu untuk uji tampilan.)",
+      "genres": ["Romantis", "Drama", "Sekolah"],
+      "status": "COMPLETED",
+      "languageTag": "zh",
+      "languageLabel": "Mandarin",
+      "episodes": 20,
+      "demo": { "favorite": true, "watched": 7, "newEpisodes": 1, "downloaded": 5 }
+    }
+  ]
 }
