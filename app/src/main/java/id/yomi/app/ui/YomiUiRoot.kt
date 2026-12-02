@@ -1,0 +1,180 @@
+package id.yomi.app.ui
+
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import id.yomi.app.BuildConfig
+import id.yomi.app.R
+import id.yomi.app.contract.ColorSchemeId
+import id.yomi.app.contract.DisplaySettings
+import id.yomi.app.contract.ThemeMode
+import id.yomi.app.ui.debug.BuildInfoScreen
+import id.yomi.app.ui.debug.BuildInfoUiState
+import id.yomi.app.ui.debug.testassets.TestAssetsActions
+import id.yomi.app.ui.debug.testassets.TestAssetsLoader
+import id.yomi.app.ui.debug.testassets.TestAssetsScreen
+import id.yomi.app.ui.debug.testassets.TestAssetsUiState
+import id.yomi.app.ui.debug.themelab.ThemeLabActions
+import id.yomi.app.ui.debug.themelab.ThemeLabScreen
+import id.yomi.app.ui.debug.themelab.ThemeLabUiState
+import id.yomi.app.ui.shell.MainShell
+import id.yomi.app.ui.shell.MainTab
+import id.yomi.app.ui.shell.ShellActions
+import id.yomi.app.ui.shell.ShellUiState
+import id.yomi.app.ui.shell.TabPlaceholder
+import id.yomi.app.ui.theme.YomiTheme
+import id.yomi.app.ui.theme.isDynamicColorAvailable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private enum class DebugPage { SHELL, BUILD_INFO, TEST_ASSETS }
+
+/**
+ * Akar UI. T2: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran) di sini.
+ * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
+ * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
+ */
+@Composable
+fun YomiUiRoot() {
+    var page by rememberSaveable { mutableStateOf(DebugPage.SHELL) }
+    var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
+    var colorScheme by rememberSaveable { mutableStateOf(ColorSchemeId.YOMI) }
+    var pureBlack by rememberSaveable { mutableStateOf(false) }
+    var incognito by rememberSaveable { mutableStateOf(false) }
+    var queueCount by rememberSaveable { mutableStateOf(2) }
+    var newEpisodeCount by rememberSaveable { mutableStateOf(3) }
+
+    val display = DisplaySettings(
+        themeMode = themeMode,
+        colorScheme = colorScheme,
+        pureBlackDark = pureBlack,
+    )
+    val context = LocalContext.current
+
+    YomiTheme(display = display) {
+        BackHandler(enabled = page != DebugPage.SHELL) {
+            page = DebugPage.SHELL
+        }
+
+        when (page) {
+            DebugPage.SHELL -> MainShell(
+                state = ShellUiState(
+                    tab = tab,
+                    queueCount = queueCount,
+                    newEpisodeCount = newEpisodeCount,
+                    incognito = incognito,
+                ),
+                actions = ShellActions { selected -> tab = selected },
+            ) { padding ->
+                when (tab) {
+                    MainTab.HOME -> ThemeLabScreen(
+                        state = ThemeLabUiState(
+                            display = display,
+                            incognito = incognito,
+                            queueCount = queueCount,
+                            newEpisodeCount = newEpisodeCount,
+                            dynamicAvailable = isDynamicColorAvailable(Build.VERSION.SDK_INT),
+                        ),
+                        actions = object : ThemeLabActions {
+                            override fun onThemeMode(mode: ThemeMode) {
+                                themeMode = mode
+                            }
+
+                            override fun onColorScheme(scheme: ColorSchemeId) {
+                                colorScheme = scheme
+                            }
+
+                            override fun onPureBlack(enabled: Boolean) {
+                                pureBlack = enabled
+                            }
+
+                            override fun onIncognito(enabled: Boolean) {
+                                incognito = enabled
+                            }
+
+                            override fun onQueueCount(count: Int) {
+                                queueCount = count
+                            }
+
+                            override fun onNewEpisodeCount(count: Int) {
+                                newEpisodeCount = count
+                            }
+
+                            override fun onOpenBuildInfo() {
+                                page = DebugPage.BUILD_INFO
+                            }
+
+                            override fun onOpenAssets() {
+                                page = DebugPage.TEST_ASSETS
+                            }
+                        },
+                        modifier = Modifier.padding(padding),
+                    )
+
+                    MainTab.BROWSE -> TabPlaceholder(
+                        title = stringResource(R.string.tab_browse),
+                        stageLabel = "T5",
+                        modifier = Modifier.padding(padding),
+                    )
+
+                    MainTab.UPDATES -> TabPlaceholder(
+                        title = stringResource(R.string.tab_updates),
+                        stageLabel = "T4",
+                        modifier = Modifier.padding(padding),
+                    )
+
+                    MainTab.DOWNLOADS -> TabPlaceholder(
+                        title = stringResource(R.string.tab_downloads),
+                        stageLabel = "T7",
+                        modifier = Modifier.padding(padding),
+                    )
+
+                    MainTab.HISTORY -> TabPlaceholder(
+                        title = stringResource(R.string.tab_history),
+                        stageLabel = "T4",
+                        modifier = Modifier.padding(padding),
+                    )
+                }
+            }
+
+            DebugPage.BUILD_INFO -> BuildInfoScreen(
+                state = BuildInfoUiState(
+                    stage = BuildConfig.STAGE,
+                    versionName = BuildConfig.VERSION_NAME,
+                    applicationId = BuildConfig.APPLICATION_ID,
+                    gitSha = BuildConfig.GIT_SHA,
+                    buildTime = BuildConfig.BUILD_TIME,
+                ),
+                onOpenAssets = { page = DebugPage.TEST_ASSETS },
+            )
+
+            DebugPage.TEST_ASSETS -> {
+                val assetsState by produceState(
+                    initialValue = TestAssetsUiState(isLoading = true),
+                    context,
+                ) {
+                    value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
+                }
+                val actions = remember {
+                    object : TestAssetsActions {
+                        override fun onBack() {
+                            page = DebugPage.SHELL
+                        }
+                    }
+                }
+                TestAssetsScreen(state = assetsState, actions = actions)
+            }
+        }
+    }
+}

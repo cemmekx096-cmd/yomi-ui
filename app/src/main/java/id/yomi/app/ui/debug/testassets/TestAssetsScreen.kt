@@ -243,7 +243,7 @@ private fun VideoRow(video: TestVideo) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (video.note != null) {
+        if (video.status == AssetStatus.FAILED && video.note != null) {
             Text(
                 text = video.note,
                 style = MaterialTheme.typography.bodySmall,

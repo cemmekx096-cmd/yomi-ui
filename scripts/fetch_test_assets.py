@@ -12,6 +12,7 @@ Pemakaian:
     python scripts/fetch_test_assets.py              # unduh semua
     python scripts/fetch_test_assets.py --validate   # cek assets.json saja, tanpa internet
     python scripts/fetch_test_assets.py --strict     # gagal bila ADA aset yang tidak terunduh
+    python scripts/fetch_test_assets.py --skip-videos  # video tidak diunduh/dibundel (semua jadi stream)
 
 Kode keluar: 0 = beres (mungkin ada peringatan), 1 = ada kegagalan fatal, 2 = assets.json salah.
 Kegagalan fatal: aset dengan "required": true gagal, atau checksum yang diisi tidak cocok.
@@ -24,6 +25,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import sys
 import time
 import urllib.error
@@ -325,6 +327,11 @@ def parse_args(argv):
     parser.add_argument("--warn-bundle-mb", type=int, default=50)
     parser.add_argument("--validate", action="store_true", help="hanya periksa assets.json")
     parser.add_argument("--strict", action="store_true", help="gagal bila ada aset yang tidak terunduh")
+    parser.add_argument(
+        "--skip-videos",
+        action="store_true",
+        help="jangan unduh video ke APK: semua video dicatat sebagai stream dan folder videos lama dihapus",
+    )
     return parser.parse_args(argv)
 
 
@@ -386,6 +393,11 @@ def main(argv=None):
             }
         )
 
+    videos_dir = out_dir / "videos"
+    if args.skip_videos and videos_dir.is_dir():
+        shutil.rmtree(videos_dir)
+        log("Folder videos lama dihapus (--skip-videos).")
+
     videos = []
     for item in data["videos"]:
         kind = item.get("kind") or ("hls" if item["url"].split("?")[0].endswith(".m3u8") else "mp4")
@@ -407,6 +419,9 @@ def main(argv=None):
         if kind == "hls" and mode == "bundle":
             mode = record["mode"] = "stream"
             record["note"] = "HLS tidak bisa dibundel, dijadikan stream"
+        if args.skip_videos and mode == "bundle":
+            mode = record["mode"] = "stream"
+            record["note"] = "tidak dibundel (--skip-videos), dipakai di tahap player"
         if mode == "stream":
             log("  -> stream saja, tidak diunduh")
             rows.append(("video", item["id"], "stream", "-", record["note"] or "diputar lewat URL", ""))

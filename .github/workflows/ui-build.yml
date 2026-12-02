@@ -50,7 +50,9 @@ jobs:
 
       - name: Unduh dan periksa aset uji
         shell: bash
-        run: python3 scripts/fetch_test_assets.py
+        # Video belum dibutuhkan (player baru ada di tahap T8): --skip-videos menjaga APK tetap kecil.
+        # Hapus flag itu saat player siap, supaya video bermode bundle ikut masuk APK.
+        run: python3 scripts/fetch_test_assets.py --skip-videos
 
       - name: Unit test dan build APK debug
         shell: bash

@@ -38,4 +38,58 @@
     <string name="assets_status_stream">Stream saja</string>
     <string name="assets_video_meta">%1$s · %2$s · %3$s</string>
     <string name="assets_poster_meta">%1$s · %2$s</string>
+    <!-- Cangkang dan tab (T2) -->
+    <string name="tab_home">Home</string>
+    <string name="tab_browse">Jelajahi</string>
+    <string name="tab_updates">Diperbarui</string>
+    <string name="tab_downloads">Unduhan</string>
+    <string name="tab_history">Riwayat</string>
+    <string name="shell_incognito_banner">Mode penyamaran aktif</string>
+    <string name="shell_placeholder_hint">Layar ini diisi di tahap %1$s.</string>
+
+    <!-- Tema (T2) -->
+    <string name="theme_mode_system">Sistem</string>
+    <string name="theme_mode_light">Terang</string>
+    <string name="theme_mode_dark">Gelap</string>
+    <string name="scheme_dynamic">Dinamis</string>
+    <string name="scheme_yomi">Yomi</string>
+    <string name="scheme_green">Hijau</string>
+    <string name="scheme_orange">Oranye</string>
+    <string name="scheme_pink">Merah muda</string>
+    <string name="scheme_teal">Biru laut</string>
+    <string name="scheme_monochrome">Monokrom</string>
+
+    <!-- Lab tema (T2, sementara) -->
+    <string name="lab_title">Lab tema (sementara)</string>
+    <string name="lab_theme_title">Tema</string>
+    <string name="lab_mode_title">Mode</string>
+    <string name="lab_scheme_title">Skema warna</string>
+    <string name="lab_dynamic_unavailable">Warna dinamis butuh Android 12 ke atas.</string>
+    <string name="lab_pure_black">Gelap hitam pekat</string>
+    <string name="lab_shell_title">Cangkang</string>
+    <string name="lab_incognito">Mode penyamaran</string>
+    <string name="lab_queue_count">Antrean unduhan (lencana Unduhan)</string>
+    <string name="lab_new_count">Episode baru (lencana Diperbarui)</string>
+    <string name="lab_decrease">Kurangi</string>
+    <string name="lab_increase">Tambah</string>
+    <string name="lab_preview_title">Pratinjau warna</string>
+    <string name="lab_swatch_primary">Utama</string>
+    <string name="lab_swatch_container">Wadah utama</string>
+    <string name="lab_swatch_secondary">Sekunder</string>
+    <string name="lab_swatch_tertiary">Tersier</string>
+    <string name="lab_swatch_surface">Permukaan</string>
+    <string name="lab_swatch_error">Galat</string>
+    <string name="lab_button_primary">Tombol utama</string>
+    <string name="lab_button_tonal">Tonal</string>
+    <string name="lab_button_outlined">Garis tepi</string>
+    <string name="lab_card_title">Contoh kartu</string>
+    <string name="lab_card_body">Teks isi kartu untuk memeriksa keterbacaan di tiap skema warna.</string>
+    <string name="lab_bar_downloading">Mengunduh (gradasi)</string>
+    <string name="lab_bar_done">Selesai</string>
+    <string name="lab_bar_paused">Dijeda</string>
+    <string name="lab_bar_queued">Antre</string>
+    <string name="lab_bar_failed">Gagal</string>
+    <string name="lab_screens_title">Layar debug</string>
+    <string name="lab_open_build_info">Info build</string>
+    <string name="lab_open_assets">Aset uji</string>
 </resources>
