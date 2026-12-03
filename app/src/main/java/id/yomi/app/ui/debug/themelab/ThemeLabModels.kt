@@ -23,4 +23,5 @@ interface ThemeLabActions {
     fun onNewEpisodeCount(count: Int)
     fun onOpenBuildInfo()
     fun onOpenAssets()
+    fun onOpenPosterGrid()
 }

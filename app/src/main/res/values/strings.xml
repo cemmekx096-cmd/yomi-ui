@@ -92,4 +92,33 @@
     <string name="lab_screens_title">Layar debug</string>
     <string name="lab_open_build_info">Info build</string>
     <string name="lab_open_assets">Aset uji</string>
+    <!-- Poster dan keadaan (T3) -->
+    <string name="poster_badge_favorite">Disukai</string>
+    <string name="poster_badge_completed">Selesai ditonton</string>
+    <string name="poster_downloaded_count">%1$d ep</string>
+    <string name="state_retry">Coba lagi</string>
+
+    <!-- Uji grid poster (T3, sementara) -->
+    <string name="grid_demo_title">Grid poster (uji)</string>
+    <string name="grid_demo_heart">Hati (gaya layar sumber)</string>
+    <string name="grid_demo_new">Angka episode baru</string>
+    <string name="grid_demo_downloaded">Teks N ep (gaya Unduhan)</string>
+    <string name="grid_demo_selected">Dipilih: %1$s</string>
+    <string name="grid_demo_empty">Belum ada judul uji.</string>
+    <string name="lab_open_grid">Grid poster</string>
+
+    <!-- Contoh item pengaturan (T3) -->
+    <string name="lab_settings_demo_title">Contoh item pengaturan</string>
+    <string name="setting_section_display">Tampilan</string>
+    <string name="setting_theme_title">Tema</string>
+    <string name="setting_pure_black_title">Hitam</string>
+    <string name="setting_pure_black_sub">Menggunakan daya lebih sedikit pada layar AMOLED</string>
+    <string name="setting_language_title">Bahasa</string>
+    <string name="setting_follow_system">Ikuti sistem</string>
+    <string name="setting_list_mode_title">Mode daftar</string>
+    <string name="setting_list_mode_value">Kisi</string>
+    <string name="setting_grid_size_title">Ukuran kisi</string>
+    <string name="setting_grid_size_value">4 kolom</string>
+    <string name="setting_incognito_title">Mode penyamaran</string>
+    <string name="setting_incognito_sub">Riwayat, posisi tonton, dan catatan unduhan tidak disimpan.</string>
 </resources>

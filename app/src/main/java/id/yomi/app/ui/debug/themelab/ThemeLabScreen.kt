@@ -17,6 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
@@ -24,7 +31,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,12 +48,16 @@ import id.yomi.app.R
 import id.yomi.app.contract.ColorSchemeId
 import id.yomi.app.contract.DisplaySettings
 import id.yomi.app.contract.ThemeMode
+import id.yomi.app.ui.component.SettingsItem
+import id.yomi.app.ui.component.SettingsSectionHeader
+import id.yomi.app.ui.component.SettingsSwitchItem
 import id.yomi.app.ui.theme.LocalYomiExtras
 import id.yomi.app.ui.theme.YomiTheme
 
 /**
- * Layar sementara untuk menguji tema dan cangkang: pilih mode dan skema warna, atur lencana,
- * nyalakan Mode penyamaran, dan lihat contoh komponen. Akan diganti layar Home di tahap T4.
+ * Layar sementara untuk menguji tema, cangkang, dan komponen: pilih mode dan skema warna,
+ * atur lencana, lihat contoh item pengaturan, dan buka layar debug lain.
+ * Akan diganti layar Home di tahap T4.
  */
 @Composable
 fun ThemeLabScreen(
@@ -68,6 +78,7 @@ fun ThemeLabScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
         ThemeSection(state = state, actions = actions)
+        SettingsDemoSection(state = state, actions = actions)
         ShellSection(state = state, actions = actions)
         PreviewSection()
         ScreensSection(actions = actions)
@@ -146,12 +157,62 @@ private fun ThemeSection(state: ThemeLabUiState, actions: ThemeLabActions) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
 
-        SwitchRow(
-            label = stringResource(R.string.lab_pure_black),
-            checked = state.display.pureBlackDark,
-            onChange = actions::onPureBlack,
-        )
+/** Contoh gaya layar Pengaturan: ikon di samping setiap judul, sakelar di kanan. */
+@Composable
+private fun SettingsDemoSection(state: ThemeLabUiState, actions: ThemeLabActions) {
+    val mode = state.display.themeMode
+    val nextMode = ThemeMode.entries[(mode.ordinal + 1) % ThemeMode.entries.size]
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel(stringResource(R.string.lab_settings_demo_title))
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
+        ) {
+            Column {
+                SettingsSectionHeader(stringResource(R.string.setting_section_display))
+                SettingsItem(
+                    icon = Icons.Outlined.Contrast,
+                    title = stringResource(R.string.setting_theme_title),
+                    subtitle = stringResource(modeLabel(mode)),
+                    onClick = { actions.onThemeMode(nextMode) },
+                )
+                SettingsSwitchItem(
+                    icon = Icons.Outlined.DarkMode,
+                    title = stringResource(R.string.setting_pure_black_title),
+                    subtitle = stringResource(R.string.setting_pure_black_sub),
+                    checked = state.display.pureBlackDark,
+                    onCheckedChange = actions::onPureBlack,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Translate,
+                    title = stringResource(R.string.setting_language_title),
+                    subtitle = stringResource(R.string.setting_follow_system),
+                    onClick = {},
+                )
+                SettingsItem(
+                    icon = Icons.AutoMirrored.Outlined.ViewList,
+                    title = stringResource(R.string.setting_list_mode_title),
+                    subtitle = stringResource(R.string.setting_list_mode_value),
+                    onClick = {},
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.GridView,
+                    title = stringResource(R.string.setting_grid_size_title),
+                    subtitle = stringResource(R.string.setting_grid_size_value),
+                    onClick = {},
+                )
+                SettingsSwitchItem(
+                    icon = Icons.Outlined.VisibilityOff,
+                    title = stringResource(R.string.setting_incognito_title),
+                    subtitle = stringResource(R.string.setting_incognito_sub),
+                    checked = state.incognito,
+                    onCheckedChange = actions::onIncognito,
+                )
+            }
+        }
     }
 }
 
@@ -159,11 +220,6 @@ private fun ThemeSection(state: ThemeLabUiState, actions: ThemeLabActions) {
 private fun ShellSection(state: ThemeLabUiState, actions: ThemeLabActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(stringResource(R.string.lab_shell_title))
-        SwitchRow(
-            label = stringResource(R.string.lab_incognito),
-            checked = state.incognito,
-            onChange = actions::onIncognito,
-        )
         CounterRow(
             label = stringResource(R.string.lab_queue_count),
             value = state.queueCount,
@@ -174,22 +230,6 @@ private fun ShellSection(state: ThemeLabUiState, actions: ThemeLabActions) {
             value = state.newEpisodeCount,
             onChange = actions::onNewEpisodeCount,
         )
-    }
-}
-
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 
@@ -331,12 +371,18 @@ private fun StatusBar(label: String, fraction: Float, brush: Brush) {
 private fun ScreensSection(actions: ThemeLabActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(stringResource(R.string.lab_screens_title))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = actions::onOpenBuildInfo) {
-                Text(stringResource(R.string.lab_open_build_info))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(onClick = actions::onOpenPosterGrid) {
+                Text(stringResource(R.string.lab_open_grid))
             }
             OutlinedButton(onClick = actions::onOpenAssets) {
                 Text(stringResource(R.string.lab_open_assets))
+            }
+            OutlinedButton(onClick = actions::onOpenBuildInfo) {
+                Text(stringResource(R.string.lab_open_build_info))
             }
         }
     }
@@ -351,6 +397,7 @@ private val previewActions = object : ThemeLabActions {
     override fun onNewEpisodeCount(count: Int) = Unit
     override fun onOpenBuildInfo() = Unit
     override fun onOpenAssets() = Unit
+    override fun onOpenPosterGrid() = Unit
 }
 
 private fun previewState(display: DisplaySettings) = ThemeLabUiState(

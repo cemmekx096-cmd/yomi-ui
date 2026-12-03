@@ -95,15 +95,15 @@ private fun AssetsContent(index: TestAssetIndex) {
         item { SummaryCard(index) }
 
         item { SectionTitle(stringResource(R.string.assets_series_title)) }
-        items(index.series, key = { it.id }) { series ->
+        items(index.series, key = { AssetRowKeys.series(it.id) }) { series ->
             SeriesRow(series = series, poster = index.posterOf(series))
         }
 
         item { SectionTitle(stringResource(R.string.assets_videos_title)) }
-        items(index.videos, key = { it.id }) { video -> VideoRow(video) }
+        items(index.videos, key = { AssetRowKeys.video(it.id) }) { video -> VideoRow(video) }
 
         item { SectionTitle(stringResource(R.string.assets_posters_title)) }
-        items(index.posters, key = { it.id }) { poster -> PosterRow(poster) }
+        items(index.posters, key = { AssetRowKeys.poster(it.id) }) { poster -> PosterRow(poster) }
     }
 }
 

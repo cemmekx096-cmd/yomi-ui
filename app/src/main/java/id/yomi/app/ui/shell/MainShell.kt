@@ -1,6 +1,13 @@
 package id.yomi.app.ui.shell
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +27,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -79,19 +89,35 @@ private fun MainNavigationBar(state: ShellUiState, actions: ShellActions) {
                 MainTab.DOWNLOADS -> state.queueCount
                 else -> 0
             }
+            // Sumber interaksi dipakai untuk membaca status "sedang ditekan" agar ikon bisa mengecil.
+            val interaction = remember(tab) { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
             NavigationBarItem(
                 selected = selected,
                 onClick = { actions.onTab(tab) },
-                icon = { TabIcon(tab = tab, selected = selected, badgeCount = badge) },
+                icon = { TabIcon(tab = tab, selected = selected, pressed = pressed, badgeCount = badge) },
                 label = { Text(stringResource(tab.labelRes())) },
                 alwaysShowLabel = true,
+                interactionSource = interaction,
             )
         }
     }
 }
 
+/**
+ * Ikon tab beranimasi: memantul (pegas) saat ditekan dan saat dipilih, dan berganti mulus
+ * antara ikon garis dan ikon terisi.
+ */
 @Composable
-private fun TabIcon(tab: MainTab, selected: Boolean, badgeCount: Int) {
+private fun TabIcon(tab: MainTab, selected: Boolean, pressed: Boolean, badgeCount: Int) {
+    val scale by animateFloatAsState(
+        targetValue = tabIconScale(pressed = pressed, selected = selected),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "tabIconScale",
+    )
     BadgedBox(
         badge = {
             if (badgeCount > 0) {
@@ -99,8 +125,21 @@ private fun TabIcon(tab: MainTab, selected: Boolean, badgeCount: Int) {
             }
         },
     ) {
-        // Ikon dekoratif: label teks tab sudah dibaca oleh pembaca layar.
-        Icon(imageVector = tab.icon(selected), contentDescription = null)
+        Crossfade(
+            targetState = selected,
+            animationSpec = tween(durationMillis = 200),
+            label = "tabIconFill",
+        ) { isSelected ->
+            // Ikon dekoratif: label teks tab sudah dibaca oleh pembaca layar.
+            Icon(
+                imageVector = tab.icon(isSelected),
+                contentDescription = null,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+            )
+        }
     }
 }
 

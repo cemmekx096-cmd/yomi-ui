@@ -17,13 +17,18 @@ import id.yomi.app.BuildConfig
 import id.yomi.app.R
 import id.yomi.app.contract.ColorSchemeId
 import id.yomi.app.contract.DisplaySettings
+import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.ThemeMode
 import id.yomi.app.ui.debug.BuildInfoScreen
 import id.yomi.app.ui.debug.BuildInfoUiState
+import id.yomi.app.ui.debug.postergrid.PosterGridDemoActions
+import id.yomi.app.ui.debug.postergrid.PosterGridDemoScreen
+import id.yomi.app.ui.debug.postergrid.PosterGridDemoUiState
 import id.yomi.app.ui.debug.testassets.TestAssetsActions
 import id.yomi.app.ui.debug.testassets.TestAssetsLoader
 import id.yomi.app.ui.debug.testassets.TestAssetsScreen
 import id.yomi.app.ui.debug.testassets.TestAssetsUiState
+import id.yomi.app.ui.debug.testassets.TestSeriesMapper
 import id.yomi.app.ui.debug.themelab.ThemeLabActions
 import id.yomi.app.ui.debug.themelab.ThemeLabScreen
 import id.yomi.app.ui.debug.themelab.ThemeLabUiState
@@ -37,10 +42,10 @@ import id.yomi.app.ui.theme.isDynamicColorAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class DebugPage { SHELL, BUILD_INFO, TEST_ASSETS }
+private enum class DebugPage { SHELL, BUILD_INFO, TEST_ASSETS, POSTER_GRID }
 
 /**
- * Akar UI. T2: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran) di sini.
+ * Akar UI. T3: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
  * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
  * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
  */
@@ -54,6 +59,10 @@ fun YomiUiRoot() {
     var incognito by rememberSaveable { mutableStateOf(false) }
     var queueCount by rememberSaveable { mutableStateOf(2) }
     var newEpisodeCount by rememberSaveable { mutableStateOf(3) }
+    var gridShowHeart by rememberSaveable { mutableStateOf(false) }
+    var gridShowNew by rememberSaveable { mutableStateOf(true) }
+    var gridShowDownloaded by rememberSaveable { mutableStateOf(false) }
+    var gridSelected by rememberSaveable { mutableStateOf<String?>(null) }
 
     val display = DisplaySettings(
         themeMode = themeMode,
@@ -118,6 +127,10 @@ fun YomiUiRoot() {
                             override fun onOpenAssets() {
                                 page = DebugPage.TEST_ASSETS
                             }
+
+                            override fun onOpenPosterGrid() {
+                                page = DebugPage.POSTER_GRID
+                            }
                         },
                         modifier = Modifier.padding(padding),
                     )
@@ -174,6 +187,51 @@ fun YomiUiRoot() {
                     }
                 }
                 TestAssetsScreen(state = assetsState, actions = actions)
+            }
+
+            DebugPage.POSTER_GRID -> {
+                val loaded by produceState(
+                    initialValue = TestAssetsUiState(isLoading = true),
+                    context,
+                ) {
+                    value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
+                }
+                val items = remember(loaded) {
+                    loaded.index?.let { TestSeriesMapper.toSummaries(it) } ?: emptyList()
+                }
+                val selectedTitle = items.firstOrNull { it.id.value == gridSelected }?.title
+                PosterGridDemoScreen(
+                    state = PosterGridDemoUiState(
+                        items = items,
+                        isLoading = loaded.isLoading,
+                        error = loaded.error,
+                        showHeart = gridShowHeart,
+                        showNewBadge = gridShowNew,
+                        showDownloadedCount = gridShowDownloaded,
+                        selectedTitle = selectedTitle,
+                    ),
+                    actions = object : PosterGridDemoActions {
+                        override fun onBack() {
+                            page = DebugPage.SHELL
+                        }
+
+                        override fun onShowHeart(enabled: Boolean) {
+                            gridShowHeart = enabled
+                        }
+
+                        override fun onShowNewBadge(enabled: Boolean) {
+                            gridShowNew = enabled
+                        }
+
+                        override fun onShowDownloadedCount(enabled: Boolean) {
+                            gridShowDownloaded = enabled
+                        }
+
+                        override fun onSeries(id: SeriesId) {
+                            gridSelected = id.value
+                        }
+                    },
+                )
             }
         }
     }

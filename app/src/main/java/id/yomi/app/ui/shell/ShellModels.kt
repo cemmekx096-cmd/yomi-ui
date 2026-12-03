@@ -19,3 +19,13 @@ fun interface ShellActions {
 
 /** Teks lencana: angka biasa, "99+" bila lebih dari 99. */
 fun badgeText(count: Int): String = if (count > 99) "99+" else count.toString()
+
+/**
+ * Skala ikon tab: mengecil saat ditekan, sedikit membesar saat tab dipilih, normal bila tidak.
+ * Perpindahan antar nilai dianimasikan (memantul) oleh MainShell.
+ */
+fun tabIconScale(pressed: Boolean, selected: Boolean): Float = when {
+    pressed -> 0.82f
+    selected -> 1.12f
+    else -> 1f
+}
