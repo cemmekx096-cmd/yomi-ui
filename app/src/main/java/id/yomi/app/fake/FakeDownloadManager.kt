@@ -328,7 +328,7 @@ class FakeDownloadManager(
     companion object {
         const val TICK_MS = 700L
         private const val SPEED_BYTES_PER_SEC = 2_400_000L
-        private const val SEGMENT_COUNT =* 120
+        private const val SEGMENT_COUNT = 120
         private const val CONNECTIONS = 4
     }
 }
