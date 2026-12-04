@@ -375,6 +375,9 @@ private fun ScreensSection(actions: ThemeLabActions) {
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            OutlinedButton(onClick = actions::onOpenServicesDemo) {
+                Text(stringResource(R.string.lab_open_services))
+            }
             OutlinedButton(onClick = actions::onOpenPosterGrid) {
                 Text(stringResource(R.string.lab_open_grid))
             }
@@ -398,6 +401,7 @@ private val previewActions = object : ThemeLabActions {
     override fun onOpenBuildInfo() = Unit
     override fun onOpenAssets() = Unit
     override fun onOpenPosterGrid() = Unit
+    override fun onOpenServicesDemo() = Unit
 }
 
 private fun previewState(display: DisplaySettings) = ThemeLabUiState(

@@ -121,4 +121,22 @@
     <string name="setting_grid_size_value">4 kolom</string>
     <string name="setting_incognito_title">Mode penyamaran</string>
     <string name="setting_incognito_sub">Riwayat, posisi tonton, dan catatan unduhan tidak disimpan.</string>
+    <!-- Layanan palsu (T3b, sementara) -->
+    <string name="lab_open_services">Layanan palsu</string>
+    <string name="services_demo_title">Layanan palsu (uji)</string>
+    <string name="services_demo_summary">Sumber: %1$d · Disukai: %2$d · Unduhan: %3$d · Lokal: %4$d</string>
+    <string name="services_demo_groups">Kelompok Diperbarui: %1$d · Kelompok Riwayat: %2$d</string>
+    <string name="services_demo_stats">Ditonton: %1$d dari %2$d episode · Terunduh: %3$d · Unduhan selesai: %4$d</string>
+    <string name="services_demo_stats_loading">Memuat statistik…</string>
+    <string name="services_demo_incognito_on">Mode penyamaran: AKTIF</string>
+    <string name="services_demo_incognito_off">Mode penyamaran: mati</string>
+    <string name="services_demo_queue_title">Antrean unduhan (%1$d)</string>
+    <string name="services_demo_queue_empty">Antrean kosong.</string>
+    <string name="services_demo_task_line">Urutan %1$d · %2$s · %3$d%%</string>
+    <string name="services_demo_btn_favorite">Suka / batal suka judul pertama</string>
+    <string name="services_demo_btn_enqueue">Antre unduhan</string>
+    <string name="services_demo_btn_pause_all">Jeda semua</string>
+    <string name="services_demo_btn_resume_all">Lanjutkan semua</string>
+    <string name="services_demo_btn_watched">Tandai ditonton</string>
+    <string name="services_demo_btn_incognito">Ganti mode penyamaran</string>
 </resources>

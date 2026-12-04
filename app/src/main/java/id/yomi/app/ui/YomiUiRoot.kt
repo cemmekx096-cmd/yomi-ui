@@ -2,14 +2,20 @@ package id.yomi.app.ui
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -19,11 +25,14 @@ import id.yomi.app.contract.ColorSchemeId
 import id.yomi.app.contract.DisplaySettings
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.ThemeMode
+import id.yomi.app.fake.FakeSeed
+import id.yomi.app.fake.FakeServices
 import id.yomi.app.ui.debug.BuildInfoScreen
 import id.yomi.app.ui.debug.BuildInfoUiState
 import id.yomi.app.ui.debug.postergrid.PosterGridDemoActions
 import id.yomi.app.ui.debug.postergrid.PosterGridDemoScreen
 import id.yomi.app.ui.debug.postergrid.PosterGridDemoUiState
+import id.yomi.app.ui.debug.services.ServicesDemoHost
 import id.yomi.app.ui.debug.testassets.TestAssetsActions
 import id.yomi.app.ui.debug.testassets.TestAssetsLoader
 import id.yomi.app.ui.debug.testassets.TestAssetsScreen
@@ -42,10 +51,10 @@ import id.yomi.app.ui.theme.isDynamicColorAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class DebugPage { SHELL, BUILD_INFO, TEST_ASSETS, POSTER_GRID }
+private enum class DebugPage { SHELL, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
 
 /**
- * Akar UI. T3: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
+ * Akar UI. T3b: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
  * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
  * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
  */
@@ -70,168 +79,195 @@ fun YomiUiRoot() {
         pureBlackDark = pureBlack,
     )
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Data palsu dibuat sekali setelah aset uji terbaca. TODO(core): di APK Yomi, services = implementasi nyata.
+    val seedLoad by produceState<TestAssetsUiState?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
+    }
+    val services = remember(seedLoad) {
+        seedLoad?.let { FakeServices(FakeSeed.fromIndex(it.index), scope) }
+    }
 
     YomiTheme(display = display) {
+        val readyServices = services
+        if (readyServices == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+            )
+            return@YomiTheme
+        }
+
         BackHandler(enabled = page != DebugPage.SHELL) {
             page = DebugPage.SHELL
         }
 
-        when (page) {
-            DebugPage.SHELL -> MainShell(
-                state = ShellUiState(
-                    tab = tab,
-                    queueCount = queueCount,
-                    newEpisodeCount = newEpisodeCount,
-                    incognito = incognito,
-                ),
-                actions = ShellActions { selected -> tab = selected },
-            ) { padding ->
-                when (tab) {
-                    MainTab.HOME -> ThemeLabScreen(
-                        state = ThemeLabUiState(
-                            display = display,
-                            incognito = incognito,
-                            queueCount = queueCount,
-                            newEpisodeCount = newEpisodeCount,
-                            dynamicAvailable = isDynamicColorAvailable(Build.VERSION.SDK_INT),
-                        ),
-                        actions = object : ThemeLabActions {
-                            override fun onThemeMode(mode: ThemeMode) {
-                                themeMode = mode
-                            }
+        CompositionLocalProvider(LocalYomiServices provides readyServices) {
+            when (page) {
+                DebugPage.SHELL -> MainShell(
+                    state = ShellUiState(
+                        tab = tab,
+                        queueCount = queueCount,
+                        newEpisodeCount = newEpisodeCount,
+                        incognito = incognito,
+                    ),
+                    actions = ShellActions { selected -> tab = selected },
+                ) { padding ->
+                    when (tab) {
+                        MainTab.HOME -> ThemeLabScreen(
+                            state = ThemeLabUiState(
+                                display = display,
+                                incognito = incognito,
+                                queueCount = queueCount,
+                                newEpisodeCount = newEpisodeCount,
+                                dynamicAvailable = isDynamicColorAvailable(Build.VERSION.SDK_INT),
+                            ),
+                            actions = object : ThemeLabActions {
+                                override fun onThemeMode(mode: ThemeMode) {
+                                    themeMode = mode
+                                }
 
-                            override fun onColorScheme(scheme: ColorSchemeId) {
-                                colorScheme = scheme
-                            }
+                                override fun onColorScheme(scheme: ColorSchemeId) {
+                                    colorScheme = scheme
+                                }
 
-                            override fun onPureBlack(enabled: Boolean) {
-                                pureBlack = enabled
-                            }
+                                override fun onPureBlack(enabled: Boolean) {
+                                    pureBlack = enabled
+                                }
 
-                            override fun onIncognito(enabled: Boolean) {
-                                incognito = enabled
-                            }
+                                override fun onIncognito(enabled: Boolean) {
+                                    incognito = enabled
+                                }
 
-                            override fun onQueueCount(count: Int) {
-                                queueCount = count
-                            }
+                                override fun onQueueCount(count: Int) {
+                                    queueCount = count
+                                }
 
-                            override fun onNewEpisodeCount(count: Int) {
-                                newEpisodeCount = count
-                            }
+                                override fun onNewEpisodeCount(count: Int) {
+                                    newEpisodeCount = count
+                                }
 
-                            override fun onOpenBuildInfo() {
-                                page = DebugPage.BUILD_INFO
-                            }
+                                override fun onOpenBuildInfo() {
+                                    page = DebugPage.BUILD_INFO
+                                }
 
-                            override fun onOpenAssets() {
-                                page = DebugPage.TEST_ASSETS
-                            }
+                                override fun onOpenAssets() {
+                                    page = DebugPage.TEST_ASSETS
+                                }
 
-                            override fun onOpenPosterGrid() {
-                                page = DebugPage.POSTER_GRID
-                            }
-                        },
-                        modifier = Modifier.padding(padding),
-                    )
+                                override fun onOpenPosterGrid() {
+                                    page = DebugPage.POSTER_GRID
+                                }
+                                
+                                override fun onOpenServicesDemo() {
+                                    page = DebugPage.SERVICES_DEMO
+                                }
+                            },
+                            modifier = Modifier.padding(padding),
+                        )
 
-                    MainTab.BROWSE -> TabPlaceholder(
-                        title = stringResource(R.string.tab_browse),
-                        stageLabel = "T5",
-                        modifier = Modifier.padding(padding),
-                    )
+                        MainTab.BROWSE -> TabPlaceholder(
+                            title = stringResource(R.string.tab_browse),
+                            stageLabel = "T5",
+                            modifier = Modifier.padding(padding),
+                        )
 
-                    MainTab.UPDATES -> TabPlaceholder(
-                        title = stringResource(R.string.tab_updates),
-                        stageLabel = "T4",
-                        modifier = Modifier.padding(padding),
-                    )
+                        MainTab.UPDATES -> TabPlaceholder(
+                            title = stringResource(R.string.tab_updates),
+                            stageLabel = "T4",
+                            modifier = Modifier.padding(padding),
+                        )
 
-                    MainTab.DOWNLOADS -> TabPlaceholder(
-                        title = stringResource(R.string.tab_downloads),
-                        stageLabel = "T7",
-                        modifier = Modifier.padding(padding),
-                    )
+                        MainTab.DOWNLOADS -> TabPlaceholder(
+                            title = stringResource(R.string.tab_downloads),
+                            stageLabel = "T7",
+                            modifier = Modifier.padding(padding),
+                        )
 
-                    MainTab.HISTORY -> TabPlaceholder(
-                        title = stringResource(R.string.tab_history),
-                        stageLabel = "T4",
-                        modifier = Modifier.padding(padding),
-                    )
-                }
-            }
-
-            DebugPage.BUILD_INFO -> BuildInfoScreen(
-                state = BuildInfoUiState(
-                    stage = BuildConfig.STAGE,
-                    versionName = BuildConfig.VERSION_NAME,
-                    applicationId = BuildConfig.APPLICATION_ID,
-                    gitSha = BuildConfig.GIT_SHA,
-                    buildTime = BuildConfig.BUILD_TIME,
-                ),
-                onOpenAssets = { page = DebugPage.TEST_ASSETS },
-            )
-
-            DebugPage.TEST_ASSETS -> {
-                val assetsState by produceState(
-                    initialValue = TestAssetsUiState(isLoading = true),
-                    context,
-                ) {
-                    value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
-                }
-                val actions = remember {
-                    object : TestAssetsActions {
-                        override fun onBack() {
-                            page = DebugPage.SHELL
-                        }
+                        MainTab.HISTORY -> TabPlaceholder(
+                            title = stringResource(R.string.tab_history),
+                            stageLabel = "T4",
+                            modifier = Modifier.padding(padding),
+                        )
                     }
                 }
-                TestAssetsScreen(state = assetsState, actions = actions)
-            }
 
-            DebugPage.POSTER_GRID -> {
-                val loaded by produceState(
-                    initialValue = TestAssetsUiState(isLoading = true),
-                    context,
-                ) {
-                    value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
-                }
-                val items = remember(loaded) {
-                    loaded.index?.let { TestSeriesMapper.toSummaries(it) } ?: emptyList()
-                }
-                val selectedTitle = items.firstOrNull { it.id.value == gridSelected }?.title
-                PosterGridDemoScreen(
-                    state = PosterGridDemoUiState(
-                        items = items,
-                        isLoading = loaded.isLoading,
-                        error = loaded.error,
-                        showHeart = gridShowHeart,
-                        showNewBadge = gridShowNew,
-                        showDownloadedCount = gridShowDownloaded,
-                        selectedTitle = selectedTitle,
+                DebugPage.BUILD_INFO -> BuildInfoScreen(
+                    state = BuildInfoUiState(
+                        stage = BuildConfig.STAGE,
+                        versionName = BuildConfig.VERSION_NAME,
+                        applicationId = BuildConfig.APPLICATION_ID,
+                        gitSha = BuildConfig.GIT_SHA,
+                        buildTime = BuildConfig.BUILD_TIME,
                     ),
-                    actions = object : PosterGridDemoActions {
-                        override fun onBack() {
-                            page = DebugPage.SHELL
-                        }
-
-                        override fun onShowHeart(enabled: Boolean) {
-                            gridShowHeart = enabled
-                        }
-
-                        override fun onShowNewBadge(enabled: Boolean) {
-                            gridShowNew = enabled
-                        }
-
-                        override fun onShowDownloadedCount(enabled: Boolean) {
-                            gridShowDownloaded = enabled
-                        }
-
-                        override fun onSeries(id: SeriesId) {
-                            gridSelected = id.value
-                        }
-                    },
+                    onOpenAssets = { page = DebugPage.TEST_ASSETS },
                 )
+
+                DebugPage.TEST_ASSETS -> {
+                    val assetsState by produceState(
+                        initialValue = TestAssetsUiState(isLoading = true),
+                        context,
+                    ) {
+                        value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
+                    }
+                    val actions = remember {
+                        object : TestAssetsActions {
+                            override fun onBack() {
+                                page = DebugPage.SHELL
+                            }
+                        }
+                    }
+                    TestAssetsScreen(state = assetsState, actions = actions)
+                }
+
+                DebugPage.SERVICES_DEMO -> ServicesDemoHost(onClose = { page = DebugPage.SHELL })
+
+                DebugPage.POSTER_GRID -> {
+                    val loaded by produceState(
+                        initialValue = TestAssetsUiState(isLoading = true),
+                        context,
+                    ) {
+                        value = withContext(Dispatchers.IO) { TestAssetsLoader.load(context) }
+                    }
+                    val items = remember(loaded) {
+                        loaded.index?.let { TestSeriesMapper.toSummaries(it) } ?: emptyList()
+                    }
+                    val selectedTitle = items.firstOrNull { it.id.value == gridSelected }?.title
+                    PosterGridDemoScreen(
+                        state = PosterGridDemoUiState(
+                            items = items,
+                            isLoading = loaded.isLoading,
+                            error = loaded.error,
+                            showHeart = gridShowHeart,
+                            showNewBadge = gridShowNew,
+                            showDownloadedCount = gridShowDownloaded,
+                            selectedTitle = selectedTitle,
+                        ),
+                        actions = object : PosterGridDemoActions {
+                            override fun onBack() {
+                                page = DebugPage.SHELL
+                            }
+
+                            override fun onShowHeart(enabled: Boolean) {
+                                gridShowHeart = enabled
+                            }
+
+                            override fun onShowNewBadge(enabled: Boolean) {
+                                gridShowNew = enabled
+                            }
+
+                            override fun onShowDownloadedCount(enabled: Boolean) {
+                                gridShowDownloaded = enabled
+                            }
+
+                            override fun onSeries(id: SeriesId) {
+                                gridSelected = id.value
+                            }
+                        },
+                    )
+                }
             }
         }
     }

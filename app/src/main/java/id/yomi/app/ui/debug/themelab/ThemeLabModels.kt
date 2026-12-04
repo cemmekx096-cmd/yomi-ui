@@ -24,4 +24,5 @@ interface ThemeLabActions {
     fun onOpenBuildInfo()
     fun onOpenAssets()
     fun onOpenPosterGrid()
+    fun onOpenServicesDemo()
 }
