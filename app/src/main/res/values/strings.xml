@@ -139,4 +139,19 @@
     <string name="services_demo_btn_resume_all">Lanjutkan semua</string>
     <string name="services_demo_btn_watched">Tandai ditonton</string>
     <string name="services_demo_btn_incognito">Ganti mode penyamaran</string>
+    <!-- Home (Batch 1) -->
+    <string name="home_search_hint">Cari di pustaka</string>
+    <string name="home_menu_settings">Pengaturan</string>
+    <string name="home_tab_favorites">Disukai</string>
+    <string name="home_tab_local">Dari perangkat</string>
+    <string name="home_tab_downloaded">Unduhan</string>
+    <string name="home_empty_favorites">Belum ada anime yang disukai. Ketuk hati di halaman anime untuk menambahkannya.</string>
+    <string name="home_empty_local">Belum ada video dari perangkat. Taruh video di folder Yomi/localanime/judul/.</string>
+    <string name="home_empty_downloaded">Belum ada anime yang diunduh.</string>
+    <string name="home_empty_search">Tidak ada hasil untuk %1$s</string>
+    <string name="home_series_pending_title">Halaman anime belum dibuat</string>
+    <string name="home_series_pending_body">Halaman anime dibuat di Batch 5 dan 6. Judul yang diketuk: %1$s</string>
+    <string name="search_clear">Hapus pencarian</string>
+    <string name="search_more">Opsi lainnya</string>
+    <string name="dialog_ok">OK</string>
 </resources>

@@ -1,11 +1,16 @@
+// path: app/src/main/java/id/yomi/app/ui/YomiUiRoot.kt
 package id.yomi.app.ui
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -15,7 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,6 +50,7 @@ import id.yomi.app.ui.debug.testassets.TestSeriesMapper
 import id.yomi.app.ui.debug.themelab.ThemeLabActions
 import id.yomi.app.ui.debug.themelab.ThemeLabScreen
 import id.yomi.app.ui.debug.themelab.ThemeLabUiState
+import id.yomi.app.ui.home.HomeHost
 import id.yomi.app.ui.shell.MainShell
 import id.yomi.app.ui.shell.MainTab
 import id.yomi.app.ui.shell.ShellActions
@@ -51,10 +61,10 @@ import id.yomi.app.ui.theme.isDynamicColorAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class DebugPage { SHELL, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
+private enum class DebugPage { SHELL, THEME_LAB, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
 
 /**
- * Akar UI. T3b: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
+ * Akar UI. Batch 1: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
  * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
  * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
  */
@@ -72,6 +82,7 @@ fun YomiUiRoot() {
     var gridShowNew by rememberSaveable { mutableStateOf(true) }
     var gridShowDownloaded by rememberSaveable { mutableStateOf(false) }
     var gridSelected by rememberSaveable { mutableStateOf<String?>(null) }
+    var openedSeries by rememberSaveable { mutableStateOf<String?>(null) }
 
     val display = DisplaySettings(
         themeMode = themeMode,
@@ -116,55 +127,9 @@ fun YomiUiRoot() {
                     actions = ShellActions { selected -> tab = selected },
                 ) { padding ->
                     when (tab) {
-                        MainTab.HOME -> ThemeLabScreen(
-                            state = ThemeLabUiState(
-                                display = display,
-                                incognito = incognito,
-                                queueCount = queueCount,
-                                newEpisodeCount = newEpisodeCount,
-                                dynamicAvailable = isDynamicColorAvailable(Build.VERSION.SDK_INT),
-                            ),
-                            actions = object : ThemeLabActions {
-                                override fun onThemeMode(mode: ThemeMode) {
-                                    themeMode = mode
-                                }
-
-                                override fun onColorScheme(scheme: ColorSchemeId) {
-                                    colorScheme = scheme
-                                }
-
-                                override fun onPureBlack(enabled: Boolean) {
-                                    pureBlack = enabled
-                                }
-
-                                override fun onIncognito(enabled: Boolean) {
-                                    incognito = enabled
-                                }
-
-                                override fun onQueueCount(count: Int) {
-                                    queueCount = count
-                                }
-
-                                override fun onNewEpisodeCount(count: Int) {
-                                    newEpisodeCount = count
-                                }
-
-                                override fun onOpenBuildInfo() {
-                                    page = DebugPage.BUILD_INFO
-                                }
-
-                                override fun onOpenAssets() {
-                                    page = DebugPage.TEST_ASSETS
-                                }
-
-                                override fun onOpenPosterGrid() {
-                                    page = DebugPage.POSTER_GRID
-                                }
-                                
-                                override fun onOpenServicesDemo() {
-                                    page = DebugPage.SERVICES_DEMO
-                                }
-                            },
+                        MainTab.HOME -> HomeHost(
+                            onOpenSeries = { id -> openedSeries = id.value },
+                            onOpenSettings = { page = DebugPage.THEME_LAB },
                             modifier = Modifier.padding(padding),
                         )
 
@@ -191,6 +156,68 @@ fun YomiUiRoot() {
                             stageLabel = "T4",
                             modifier = Modifier.padding(padding),
                         )
+                    }
+                }
+
+                DebugPage.THEME_LAB -> Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    Column(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        TextButton(onClick = { page = DebugPage.SHELL }) {
+                            Text(stringResource(R.string.assets_back))
+                        }
+                            ThemeLabScreen(
+                                state = ThemeLabUiState(
+                                    display = display,
+                                    incognito = incognito,
+                                    queueCount = queueCount,
+                                    newEpisodeCount = newEpisodeCount,
+                                    dynamicAvailable = isDynamicColorAvailable(Build.VERSION.SDK_INT),
+                                ),
+                                actions = object : ThemeLabActions {
+                                    override fun onThemeMode(mode: ThemeMode) {
+                                        themeMode = mode
+                                    }
+
+                                    override fun onColorScheme(scheme: ColorSchemeId) {
+                                        colorScheme = scheme
+                                    }
+
+                                    override fun onPureBlack(enabled: Boolean) {
+                                        pureBlack = enabled
+                                    }
+
+                                    override fun onIncognito(enabled: Boolean) {
+                                        incognito = enabled
+                                    }
+
+                                    override fun onQueueCount(count: Int) {
+                                        queueCount = count
+                                    }
+
+                                    override fun onNewEpisodeCount(count: Int) {
+                                        newEpisodeCount = count
+                                    }
+
+                                    override fun onOpenBuildInfo() {
+                                        page = DebugPage.BUILD_INFO
+                                    }
+
+                                    override fun onOpenAssets() {
+                                        page = DebugPage.TEST_ASSETS
+                                    }
+
+                                    override fun onOpenPosterGrid() {
+                                        page = DebugPage.POSTER_GRID
+                                    }
+
+                                    override fun onOpenServicesDemo() {
+                                        page = DebugPage.SERVICES_DEMO
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
                     }
                 }
 
@@ -268,6 +295,19 @@ fun YomiUiRoot() {
                         },
                     )
                 }
+            }
+            val opened = openedSeries
+            if (opened != null) {
+                AlertDialog(
+                    onDismissRequest = { openedSeries = null },
+                    confirmButton = {
+                        TextButton(onClick = { openedSeries = null }) {
+                            Text(stringResource(R.string.dialog_ok))
+                        }
+                    },
+                    title = { Text(stringResource(R.string.home_series_pending_title)) },
+                    text = { Text(stringResource(R.string.home_series_pending_body, opened)) },
+                )
             }
         }
     }
