@@ -1,3 +1,4 @@
+// path: app/src/main/java/id/yomi/app/ui/theme/YomiTheme.kt
 package id.yomi.app.ui.theme
 
 import android.app.Activity
@@ -7,10 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -33,7 +32,7 @@ val YomiShapes = Shapes(
 
 /**
  * Tema aplikasi. Membaca [DisplaySettings] dari kontrak: mode (Sistem, Terang, Gelap),
- * skema warna, dan sakelar gelap hitam pekat.
+ * skema warna, dan sakelar gelap hitam pekat. Palet ada di [YomiColorSchemes].
  */
 @Composable
 fun YomiTheme(
@@ -49,7 +48,7 @@ fun YomiTheme(
         val base = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         if (pureBlack) base.copy(background = Color.Black, surface = Color.Black) else base
     } else {
-        YomiPalettes.tonesFor(scheme, dark, pureBlack).toColorScheme(dark)
+        YomiColorSchemes.staticColorScheme(scheme, dark, pureBlack)
     }
     val extras = yomiExtrasFor(scheme, dark, colors)
 
@@ -74,80 +73,3 @@ fun YomiTheme(
         )
     }
 }
-
-private fun ToneSet.toColorScheme(dark: Boolean): ColorScheme =
-    if (dark) {
-        darkColorScheme(
-            primary = Color(primary),
-            onPrimary = Color(onPrimary),
-            primaryContainer = Color(primaryContainer),
-            onPrimaryContainer = Color(onPrimaryContainer),
-            inversePrimary = Color(inversePrimary),
-            secondary = Color(secondary),
-            onSecondary = Color(onSecondary),
-            secondaryContainer = Color(secondaryContainer),
-            onSecondaryContainer = Color(onSecondaryContainer),
-            tertiary = Color(tertiary),
-            onTertiary = Color(onTertiary),
-            tertiaryContainer = Color(tertiaryContainer),
-            onTertiaryContainer = Color(onTertiaryContainer),
-            background = Color(background),
-            onBackground = Color(onBackground),
-            surface = Color(surface),
-            onSurface = Color(onSurface),
-            surfaceVariant = Color(surfaceVariant),
-            onSurfaceVariant = Color(onSurfaceVariant),
-            inverseSurface = Color(inverseSurface),
-            inverseOnSurface = Color(inverseOnSurface),
-            error = Color(0xFFFFB4AB),
-            onError = Color(0xFF690005),
-            errorContainer = Color(0xFF93000A),
-            onErrorContainer = Color(0xFFFFDAD6),
-            outline = Color(outline),
-            outlineVariant = Color(outlineVariant),
-            surfaceDim = Color(background),
-            surfaceBright = Color(surfaceContainerHighest),
-            surfaceContainerLowest = Color(surfaceContainerLowest),
-            surfaceContainerLow = Color(surfaceContainerLow),
-            surfaceContainer = Color(surfaceContainer),
-            surfaceContainerHigh = Color(surfaceContainerHigh),
-            surfaceContainerHighest = Color(surfaceContainerHighest),
-        )
-    } else {
-        lightColorScheme(
-            primary = Color(primary),
-            onPrimary = Color(onPrimary),
-            primaryContainer = Color(primaryContainer),
-            onPrimaryContainer = Color(onPrimaryContainer),
-            inversePrimary = Color(inversePrimary),
-            secondary = Color(secondary),
-            onSecondary = Color(onSecondary),
-            secondaryContainer = Color(secondaryContainer),
-            onSecondaryContainer = Color(onSecondaryContainer),
-            tertiary = Color(tertiary),
-            onTertiary = Color(onTertiary),
-            tertiaryContainer = Color(tertiaryContainer),
-            onTertiaryContainer = Color(onTertiaryContainer),
-            background = Color(background),
-            onBackground = Color(onBackground),
-            surface = Color(surface),
-            onSurface = Color(onSurface),
-            surfaceVariant = Color(surfaceVariant),
-            onSurfaceVariant = Color(onSurfaceVariant),
-            inverseSurface = Color(inverseSurface),
-            inverseOnSurface = Color(inverseOnSurface),
-            error = Color(0xFFBA1A1A),
-            onError = Color(0xFFFFFFFF),
-            errorContainer = Color(0xFFFFDAD6),
-            onErrorContainer = Color(0xFF410002),
-            outline = Color(outline),
-            outlineVariant = Color(outlineVariant),
-            surfaceDim = Color(surfaceContainerHighest),
-            surfaceBright = Color(background),
-            surfaceContainerLowest = Color(surfaceContainerLowest),
-            surfaceContainerLow = Color(surfaceContainerLow),
-            surfaceContainer = Color(surfaceContainer),
-            surfaceContainerHigh = Color(surfaceContainerHigh),
-            surfaceContainerHighest = Color(surfaceContainerHighest),
-        )
-    }
