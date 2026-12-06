@@ -56,7 +56,9 @@ import id.yomi.app.ui.shell.MainTab
 import id.yomi.app.ui.shell.ShellActions
 import id.yomi.app.ui.shell.ShellUiState
 import id.yomi.app.ui.shell.TabPlaceholder
+import id.yomi.app.ui.shell.rememberShellBadgeCounts
 import id.yomi.app.ui.theme.YomiTheme
+import id.yomi.app.ui.updates.UpdatesHost
 import id.yomi.app.ui.theme.isDynamicColorAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +66,7 @@ import kotlinx.coroutines.withContext
 private enum class DebugPage { SHELL, THEME_LAB, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
 
 /**
- * Akar UI. Batch 1: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
+ * Akar UI. Batch 3: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
  * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
  * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
  */
@@ -76,8 +78,8 @@ fun YomiUiRoot() {
     var colorScheme by rememberSaveable { mutableStateOf(ColorSchemeId.YOMI) }
     var pureBlack by rememberSaveable { mutableStateOf(false) }
     var incognito by rememberSaveable { mutableStateOf(false) }
-    var queueCount by rememberSaveable { mutableStateOf(2) }
-    var newEpisodeCount by rememberSaveable { mutableStateOf(3) }
+    var queueCount by rememberSaveable { mutableStateOf(0) }
+    var newEpisodeCount by rememberSaveable { mutableStateOf(0) }
     var gridShowHeart by rememberSaveable { mutableStateOf(false) }
     var gridShowNew by rememberSaveable { mutableStateOf(true) }
     var gridShowDownloaded by rememberSaveable { mutableStateOf(false) }
@@ -116,12 +118,14 @@ fun YomiUiRoot() {
         }
 
         CompositionLocalProvider(LocalYomiServices provides readyServices) {
+            // Angka asli dari layanan; angka di Lab tema menambah di atasnya (untuk menguji "99+").
+            val badges = rememberShellBadgeCounts(readyServices)
             when (page) {
                 DebugPage.SHELL -> MainShell(
                     state = ShellUiState(
                         tab = tab,
-                        queueCount = queueCount,
-                        newEpisodeCount = newEpisodeCount,
+                        queueCount = badges.queue + queueCount,
+                        newEpisodeCount = badges.newEpisodes + newEpisodeCount,
                         incognito = incognito,
                     ),
                     actions = ShellActions { selected -> tab = selected },
@@ -135,25 +139,24 @@ fun YomiUiRoot() {
 
                         MainTab.BROWSE -> TabPlaceholder(
                             title = stringResource(R.string.tab_browse),
-                            stageLabel = "T5",
+                            stageLabel = "Batch 5",
                             modifier = Modifier.padding(padding),
                         )
 
-                        MainTab.UPDATES -> TabPlaceholder(
-                            title = stringResource(R.string.tab_updates),
-                            stageLabel = "T4",
+                        MainTab.UPDATES -> UpdatesHost(
+                            onOpenSeries = { id -> openedSeries = id.value },
                             modifier = Modifier.padding(padding),
                         )
 
                         MainTab.DOWNLOADS -> TabPlaceholder(
                             title = stringResource(R.string.tab_downloads),
-                            stageLabel = "T7",
+                            stageLabel = "Batch 10",
                             modifier = Modifier.padding(padding),
                         )
 
                         MainTab.HISTORY -> TabPlaceholder(
                             title = stringResource(R.string.tab_history),
-                            stageLabel = "T4",
+                            stageLabel = "Batch 4",
                             modifier = Modifier.padding(padding),
                         )
                     }

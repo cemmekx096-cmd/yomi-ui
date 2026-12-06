@@ -154,4 +154,9 @@
     <string name="search_clear">Hapus pencarian</string>
     <string name="search_more">Opsi lainnya</string>
     <string name="dialog_ok">OK</string>
+    <!-- Diperbarui dan tanggal (Batch 3) -->
+    <string name="updates_refresh">Periksa pembaruan</string>
+    <string name="updates_empty">Belum ada episode baru. Hanya anime yang disukai yang diperiksa.</string>
+    <string name="date_today">Hari ini</string>
+    <string name="date_yesterday">Kemarin</string>
 </resources>
