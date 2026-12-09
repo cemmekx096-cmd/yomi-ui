@@ -159,4 +159,35 @@
     <string name="updates_empty">Belum ada episode baru. Hanya anime yang disukai yang diperiksa.</string>
     <string name="date_today">Hari ini</string>
     <string name="date_yesterday">Kemarin</string>
+    <!-- Unduhan: Antrean (Batch 4) -->
+    <string name="downloads_tab_queue">Antrean</string>
+    <string name="downloads_tab_completed">Selesai</string>
+    <string name="downloads_tab_with_count">%1$s (%2$d)</string>
+    <string name="downloads_empty_queue">Antrean unduhan kosong. Unduh episode dari halaman anime.</string>
+    <string name="downloads_completed_soon">Daftar Selesai dibuat di Batch 5.</string>
+    <string name="downloads_status_running">Mengunduh</string>
+    <string name="downloads_status_queued">Antre · urutan %1$d</string>
+    <string name="downloads_status_paused">Dijeda</string>
+    <string name="downloads_status_merging">Menggabungkan</string>
+    <string name="downloads_status_completed">Selesai</string>
+    <string name="downloads_status_failed">Gagal</string>
+    <string name="downloads_percent">%1$d%%</string>
+    <string name="downloads_progress_detail">%1$s dari %2$s</string>
+    <string name="downloads_speed_eta">%1$s · sisa %2$s</string>
+    <string name="downloads_retry">Coba lagi</string>
+    <string name="downloads_more">Opsi unduhan</string>
+    <string name="downloads_menu_move_up">Pindahkan ke atas</string>
+    <string name="downloads_menu_move_down">Pindahkan ke bawah</string>
+    <string name="downloads_menu_pause">Jeda</string>
+    <string name="downloads_menu_resume">Lanjut</string>
+    <string name="downloads_menu_cancel">Batal</string>
+    <string name="downloads_menu_cancel_series">Batal semua untuk anime ini</string>
+    <string name="downloads_fab_pause_all">Jeda semua</string>
+    <string name="downloads_fab_resume_all">Lanjutkan semua</string>
+    <string name="downloads_cancel_title">Batalkan unduhan?</string>
+    <string name="downloads_cancel_body">Unduhan dihentikan dan semua file yang sudah terunduh dihapus.</string>
+    <string name="downloads_cancel_series_title">Batalkan semua unduhan anime ini?</string>
+    <string name="downloads_cancel_series_body">Semua unduhan %1$s yang belum selesai dihentikan dan file yang sudah terunduh dihapus.</string>
+    <string name="downloads_confirm_yes">Ya, batalkan</string>
+    <string name="downloads_confirm_no">Tidak</string>
 </resources>

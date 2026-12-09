@@ -50,6 +50,7 @@ import id.yomi.app.ui.debug.testassets.TestSeriesMapper
 import id.yomi.app.ui.debug.themelab.ThemeLabActions
 import id.yomi.app.ui.debug.themelab.ThemeLabScreen
 import id.yomi.app.ui.debug.themelab.ThemeLabUiState
+import id.yomi.app.ui.downloads.DownloadsHost
 import id.yomi.app.ui.home.HomeHost
 import id.yomi.app.ui.shell.MainShell
 import id.yomi.app.ui.shell.MainTab
@@ -66,7 +67,7 @@ import kotlinx.coroutines.withContext
 private enum class DebugPage { SHELL, THEME_LAB, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
 
 /**
- * Akar UI. Batch 3: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
+ * Akar UI. Batch 4: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
  * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
  * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
  */
@@ -148,9 +149,9 @@ fun YomiUiRoot() {
                             modifier = Modifier.padding(padding),
                         )
 
-                        MainTab.DOWNLOADS -> TabPlaceholder(
-                            title = stringResource(R.string.tab_downloads),
-                            stageLabel = "Batch 10",
+                        MainTab.DOWNLOADS -> DownloadsHost(
+                            openSeries = { id -> openedSeries = id.value },
+                            playEpisode = { id -> openedSeries = id.value },
                             modifier = Modifier.padding(padding),
                         )
 
