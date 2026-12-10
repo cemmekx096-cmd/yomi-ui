@@ -1,3 +1,4 @@
+// path: app/src/main/java/id/yomi/app/contract/DownloadModels.kt
 package id.yomi.app.contract
 
 /** Status task unduhan. Task yang dibatalkan dihapus dari daftar, jadi tidak ada status CANCELED. */
@@ -76,13 +77,24 @@ data class ConnectionInfo(
     val bytesTotal: Long,
 )
 
-/** Ringkasan segmen (khusus HLS). map berisi status tiap segmen untuk peta kotak-kotak kecil. */
+/** Progres satu segmen HLS yang sedang diunduh. [index] mulai dari 0, [percent] 0..100. */
+data class SegmentProgress(
+    val index: Int,
+    val percent: Int,
+)
+
+/**
+ * Ringkasan segmen (khusus HLS). map berisi status tiap segmen untuk peta kotak-kotak kecil.
+ * Perubahan kontrak (Batch 5): [active] menambahkan persen tiap segmen yang sedang diunduh, untuk lembar Info.
+ */
 data class SegmentSummary(
     val total: Int,
     val done: Int,
     val running: Int,
     val failed: Int,
     val map: List<PartStateKind>,
+    /** Segmen yang sedang diunduh beserta persennya. Kosong bila engine tidak melaporkannya. */
+    val active: List<SegmentProgress> = emptyList(),
 )
 
 /** Isi lembar Info satu unduhan. */
