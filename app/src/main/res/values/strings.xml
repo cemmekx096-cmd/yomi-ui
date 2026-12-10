@@ -190,4 +190,30 @@
     <string name="downloads_cancel_series_body">Semua unduhan %1$s yang belum selesai dihentikan dan file yang sudah terunduh dihapus.</string>
     <string name="downloads_confirm_yes">Ya, batalkan</string>
     <string name="downloads_confirm_no">Tidak</string>
+    <!-- Unduhan: lembar Info (Batch 5) -->
+    <string name="downloads_menu_info">Info</string>
+    <string name="info_title">%1$d%% %2$s</string>
+    <string name="info_close">Tutup</string>
+    <string name="info_name">Nama</string>
+    <string name="info_status">Status</string>
+    <string name="info_size">Ukuran</string>
+    <string name="info_downloaded">Diunduh</string>
+    <string name="info_speed">Kecepatan</string>
+    <string name="info_eta">Waktu tersisa</string>
+    <string name="info_support">Dukungan</string>
+    <string name="info_support_yes">Ya · %1$d koneksi</string>
+    <string name="info_support_no">Tidak · %1$d koneksi</string>
+    <string name="info_segments">Segmen</string>
+    <string name="info_segments_value">%1$d sedang diunduh · %2$d dari %3$d selesai</string>
+    <string name="info_parts_active_connections">Koneksi aktif (%1$d)</string>
+    <string name="info_parts_all_connections">Semua koneksi (%1$d)</string>
+    <string name="info_parts_active_segments">Segmen aktif (%1$d)</string>
+    <string name="info_parts_all_segments">Semua segmen (%1$d)</string>
+    <string name="info_show_all">Tunjukkan semua</string>
+    <string name="info_hide">Sembunyikan</string>
+    <string name="info_no_active_parts">Tidak ada yang sedang diunduh.</string>
+    <string name="info_part_running">Mengunduh</string>
+    <string name="info_part_done">Selesai</string>
+    <string name="info_part_pending">Menunggu</string>
+    <string name="info_part_failed">Gagal</string>
 </resources>

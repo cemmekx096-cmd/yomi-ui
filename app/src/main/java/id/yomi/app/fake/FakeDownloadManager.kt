@@ -1,3 +1,4 @@
+// path: app/src/main/java/id/yomi/app/fake/FakeDownloadManager.kt
 package id.yomi.app.fake
 
 import id.yomi.app.contract.AudioVariant
@@ -12,6 +13,7 @@ import id.yomi.app.contract.DownloadStatus
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.FileFormat
 import id.yomi.app.contract.PartStateKind
+import id.yomi.app.contract.SegmentProgress
 import id.yomi.app.contract.SegmentSummary
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.SettingsRepository
@@ -263,16 +265,19 @@ class FakeDownloadManager(
         val segments = if (hls) {
             val total = SEGMENT_COUNT
             val done = total * task.percent / 100
-            val active = if (isRunning) minOf(8, total - done) else 0
+            val parallel = if (isRunning) minOf(settings.settings.value.downloads.hlsParallelSegments, total - done) else 0
             SegmentSummary(
                 total = total,
                 done = done,
-                running = active,
+                running = parallel,
+                active = List(parallel) { offset ->
+                    SegmentProgress(index = done + offset, percent = ((task.percent * 7 + offset * 23 + 11) % 90) + 5)
+                },
                 failed = if (task.status == DownloadStatus.FAILED) 1 else 0,
                 map = List(total) { index ->
                     when {
                         index < done -> PartStateKind.DONE
-                        index < done + active -> PartStateKind.RUNNING
+                        index < done + parallel -> PartStateKind.RUNNING
                         else -> PartStateKind.PENDING
                     }
                 },
@@ -283,8 +288,9 @@ class FakeDownloadManager(
         val connections = if (hls) {
             emptyList()
         } else {
-            val each = task.totalBytes / CONNECTIONS
-            List(CONNECTIONS) { index ->
+            val count = settings.settings.value.downloads.connectionsPerFile.coerceAtLeast(1)
+            val each = task.totalBytes / count
+            List(count) { index ->
                 ConnectionInfo(
                     index = index,
                     state = when {
@@ -292,7 +298,7 @@ class FakeDownloadManager(
                         task.status == DownloadStatus.RUNNING -> PartStateKind.RUNNING
                         else -> PartStateKind.PENDING
                     },
-                    bytesDone = each * task.percent / 100,
+                    bytesDone = each * (task.percent + (index - 1) * 6).coerceIn(0, 100) / 100,
                     bytesTotal = each,
                 )
             }

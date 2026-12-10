@@ -68,6 +68,10 @@ fun DownloadsScreen(
                 else -> EmptyState(message = stringResource(R.string.downloads_completed_soon))
             }
         }
+        val info = state.info
+        if (info != null) {
+            DownloadInfoSheet(detail = info, actions = actions)
+        }
     }
 }
 

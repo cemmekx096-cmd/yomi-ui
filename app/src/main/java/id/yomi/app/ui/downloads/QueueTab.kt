@@ -2,6 +2,7 @@
 package id.yomi.app.ui.downloads
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -154,6 +155,7 @@ private fun QueueRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { actions.onInfo(task.id) }
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -220,7 +222,7 @@ private fun QueueRow(
 }
 
 @Composable
-private fun statusText(task: TaskState): String = when (task.status) {
+internal fun statusText(task: TaskState): String = when (task.status) {
     DownloadStatus.RUNNING -> stringResource(R.string.downloads_status_running)
     DownloadStatus.QUEUED -> stringResource(R.string.downloads_status_queued, task.queuePosition)
     DownloadStatus.PAUSED -> stringResource(R.string.downloads_status_paused)
@@ -265,6 +267,7 @@ private fun RowMenu(
             if (capabilities.canPause) MenuEntry(R.string.downloads_menu_pause, close) { actions.onPause(task.id) }
             if (capabilities.canResume) MenuEntry(R.string.downloads_menu_resume, close) { actions.onResume(task.id) }
             MenuEntry(R.string.downloads_menu_cancel, close, onAskCancel)
+            MenuEntry(R.string.downloads_menu_info, close) { actions.onInfo(task.id) }
             MenuEntry(R.string.downloads_menu_cancel_series, close, onAskCancelSeries)
         }
     }
