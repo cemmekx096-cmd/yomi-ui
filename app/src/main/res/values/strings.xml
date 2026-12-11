@@ -216,4 +216,23 @@
     <string name="info_part_done">Selesai</string>
     <string name="info_part_pending">Menunggu</string>
     <string name="info_part_failed">Gagal</string>
+    <!-- Unduhan: tab Selesai (Batch 6) -->
+    <string name="completed_empty">Belum ada unduhan yang selesai.</string>
+    <string name="completed_summary">%1$d unduhan · %2$s</string>
+    <string name="completed_selected_count">%1$d dipilih</string>
+    <string name="completed_select_all">Pilih semua</string>
+    <string name="completed_clear_selection">Batalkan pilihan</string>
+    <string name="completed_remove_from_list">Hapus dari daftar</string>
+    <string name="completed_delete_files">Hapus file</string>
+    <string name="completed_menu_play">Putar</string>
+    <string name="completed_menu_open">Buka anime</string>
+    <string name="completed_menu_clear_all">Hapus semua dari daftar</string>
+    <string name="completed_file_missing">File tidak ditemukan</string>
+    <string name="completed_confirm_clear_title">Hapus semua dari daftar?</string>
+    <string name="completed_confirm_clear_body">Hanya catatan di daftar Selesai yang dihapus. File video tetap tersimpan.</string>
+    <string name="completed_confirm_clear_yes">Hapus dari daftar</string>
+    <string name="completed_confirm_delete_title">Hapus file video?</string>
+    <string name="completed_confirm_delete_body">File video dari %1$d unduhan akan dihapus dari penyimpanan dan tidak bisa dikembalikan.</string>
+    <string name="completed_confirm_delete_yes">Hapus file</string>
+    <string name="completed_confirm_cancel">Batal</string>
 </resources>

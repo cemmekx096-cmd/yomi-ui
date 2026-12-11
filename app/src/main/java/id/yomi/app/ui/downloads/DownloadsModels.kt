@@ -25,6 +25,10 @@ data class DownloadsUiState(
     val info: TaskDetail? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
+    /** Dari DisplaySettings.relativeTimestamps: "Hari ini" dan "Kemarin" alih-alih tanggal. */
+    val relativeDates: Boolean = true,
+    /** Dari DisplaySettings.dateFormat. Null = format bawaan sistem. */
+    val datePattern: String? = null,
 ) {
     val queueCount: Int
         get() = queue.size
@@ -141,3 +145,19 @@ fun formatEta(seconds: Long?): String {
         String.format(Locale.US, "%d:%02d", minutes, secs)
     }
 }
+
+/** Semua id unduhan yang tampil di tab Selesai (untuk "pilih semua"). */
+fun completedIds(groups: List<DatedGroup<CompletedDownload>>): Set<TaskId> =
+    groups.flatMap { group -> group.items.map { it.taskId } }.toSet()
+
+/** Total ukuran semua unduhan di tab Selesai. */
+fun totalCompletedSize(groups: List<DatedGroup<CompletedDownload>>): Long =
+    groups.sumOf { group -> group.items.sumOf { it.sizeBytes } }
+
+/** Baris keterangan satu unduhan selesai: "mp4 · 24,13 MiB · Sumber Demo" (sumber dilewati bila kosong). */
+fun completedMeta(item: CompletedDownload, locale: Locale = Locale.getDefault()): String =
+    listOfNotNull(
+        item.format.ifBlank { null },
+        formatFileSize(item.sizeBytes, locale),
+        item.sourceName?.ifBlank { null },
+    ).joinToString(" · ")

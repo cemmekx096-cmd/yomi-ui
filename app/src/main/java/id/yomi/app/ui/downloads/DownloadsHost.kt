@@ -1,6 +1,7 @@
 // path: app/src/main/java/id/yomi/app/ui/downloads/DownloadsHost.kt
 package id.yomi.app.ui.downloads
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -42,7 +43,7 @@ class DownloadsViewModel(private val services: YomiServices) : ViewModel() {
         if (id == null) flowOf<TaskDetail?>(null) else services.downloads.observeDetail(id)
     }
 
-    val uiState: StateFlow<DownloadsUiState> = combine(
+    private val base: Flow<DownloadsUiState> = combine(
         tab,
         selected,
         detail,
@@ -55,6 +56,13 @@ class DownloadsViewModel(private val services: YomiServices) : ViewModel() {
             completed = completed,
             selected = currentSelected,
             info = info,
+        )
+    }
+
+    val uiState: StateFlow<DownloadsUiState> = combine(base, services.settings.settings) { state, settings ->
+        state.copy(
+            relativeDates = settings.display.relativeTimestamps,
+            datePattern = settings.display.dateFormat,
         )
     }
         .catch { error -> emit(DownloadsUiState(error = error.message ?: LOAD_ERROR)) }
@@ -131,6 +139,9 @@ fun DownloadsHost(
     val services = LocalYomiServices.current
     val viewModel: DownloadsViewModel = viewModel(factory = DownloadsViewModelFactory(services))
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Tombol kembali sistem membatalkan mode pilih di tab Selesai.
+    BackHandler(enabled = state.selected.isNotEmpty()) { viewModel.clearSelection() }
 
     DownloadsScreen(
         state = state,

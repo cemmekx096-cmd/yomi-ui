@@ -64,8 +64,13 @@ fun DownloadsScreen(
                     fabMode = state.fabMode,
                     actions = actions,
                 )
-                // TODO(Batch 5): isi tab Selesai (daftar per tanggal, mode pilih, lembar Info).
-                else -> EmptyState(message = stringResource(R.string.downloads_completed_soon))
+                else -> CompletedTab(
+                    groups = state.completed,
+                    selected = state.selected,
+                    actions = actions,
+                    relativeDates = state.relativeDates,
+                    datePattern = state.datePattern,
+                )
             }
         }
         val info = state.info
