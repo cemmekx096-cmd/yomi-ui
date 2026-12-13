@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.annotation.StringRes
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,9 +34,13 @@ import id.yomi.app.R
 import id.yomi.app.contract.ColorSchemeId
 import id.yomi.app.contract.DisplaySettings
 import id.yomi.app.contract.SeriesId
+import id.yomi.app.contract.SourceId
 import id.yomi.app.contract.ThemeMode
 import id.yomi.app.fake.FakeSeed
 import id.yomi.app.fake.FakeServices
+import id.yomi.app.ui.anime.AnimeHost
+import id.yomi.app.ui.anime.AnimeNavigation
+import id.yomi.app.ui.anime.AnimeNotice
 import id.yomi.app.ui.debug.BuildInfoScreen
 import id.yomi.app.ui.debug.BuildInfoUiState
 import id.yomi.app.ui.debug.postergrid.PosterGridDemoActions
@@ -64,10 +69,10 @@ import id.yomi.app.ui.theme.isDynamicColorAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class DebugPage { SHELL, THEME_LAB, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
+private enum class DebugPage { SHELL, ANIME, THEME_LAB, BUILD_INFO, TEST_ASSETS, POSTER_GRID, SERVICES_DEMO }
 
 /**
- * Akar UI. Batch 4: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
+ * Akar UI. Batch 7: menyimpan keadaan sementara (tema, tab, lencana, Mode penyamaran, opsi uji grid) di sini.
  * TODO(core): nanti DisplaySettings dan incognito datang dari SettingsRepository.settings,
  * dan jumlah lencana dari DownloadManager dan LibraryRepository (lewat ViewModel).
  */
@@ -85,7 +90,12 @@ fun YomiUiRoot() {
     var gridShowNew by rememberSaveable { mutableStateOf(true) }
     var gridShowDownloaded by rememberSaveable { mutableStateOf(false) }
     var gridSelected by rememberSaveable { mutableStateOf<String?>(null) }
-    var openedSeries by rememberSaveable { mutableStateOf<String?>(null) }
+    var animeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var notice by rememberSaveable { mutableStateOf<AnimeNotice?>(null) }
+    val openSeries = { id: SeriesId ->
+        animeId = id.value
+        page = DebugPage.ANIME
+    }
 
     val display = DisplaySettings(
         themeMode = themeMode,
@@ -121,6 +131,41 @@ fun YomiUiRoot() {
         CompositionLocalProvider(LocalYomiServices provides readyServices) {
             // Angka asli dari layanan; angka di Lab tema menambah di atasnya (untuk menguji "99+").
             val badges = rememberShellBadgeCounts(readyServices)
+            val animeNavigation = remember {
+                object : AnimeNavigation {
+                    override fun back() {
+                        page = DebugPage.SHELL
+                    }
+
+                    override fun openSource(id: SourceId) {
+                        notice = AnimeNotice.SOURCE
+                    }
+
+                    override fun searchGenre(genre: String, inLibrary: Boolean) {
+                        notice = AnimeNotice.GENRE
+                    }
+
+                    override fun alternatives() {
+                        notice = AnimeNotice.ALTERNATIVES
+                    }
+
+                    override fun saveCover() {
+                        notice = AnimeNotice.SAVE_COVER
+                    }
+
+                    override fun downloadDialog() {
+                        notice = AnimeNotice.DOWNLOAD
+                    }
+
+                    override fun filter() {
+                        notice = AnimeNotice.FILTER
+                    }
+
+                    override fun settings() {
+                        notice = AnimeNotice.SETTINGS
+                    }
+                }
+            }
             when (page) {
                 DebugPage.SHELL -> MainShell(
                     state = ShellUiState(
@@ -133,7 +178,7 @@ fun YomiUiRoot() {
                 ) { padding ->
                     when (tab) {
                         MainTab.HOME -> HomeHost(
-                            onOpenSeries = { id -> openedSeries = id.value },
+                            onOpenSeries = openSeries,
                             onOpenSettings = { page = DebugPage.THEME_LAB },
                             modifier = Modifier.padding(padding),
                         )
@@ -145,13 +190,13 @@ fun YomiUiRoot() {
                         )
 
                         MainTab.UPDATES -> UpdatesHost(
-                            onOpenSeries = { id -> openedSeries = id.value },
+                            onOpenSeries = openSeries,
                             modifier = Modifier.padding(padding),
                         )
 
                         MainTab.DOWNLOADS -> DownloadsHost(
-                            openSeries = { id -> openedSeries = id.value },
-                            playEpisode = { id -> openedSeries = id.value },
+                            openSeries = openSeries,
+                            playEpisode = { id -> openSeries(SeriesId(FakeSeed.seriesIdOf(id).value)) },
                             modifier = Modifier.padding(padding),
                         )
 
@@ -222,6 +267,13 @@ fun YomiUiRoot() {
                                 },
                                 modifier = Modifier.weight(1f),
                             )
+                    }
+                }
+
+                DebugPage.ANIME -> {
+                    val currentAnime = animeId
+                    if (currentAnime != null) {
+                        AnimeHost(seriesId = SeriesId(currentAnime), navigation = animeNavigation)
                     }
                 }
 
@@ -300,19 +352,30 @@ fun YomiUiRoot() {
                     )
                 }
             }
-            val opened = openedSeries
-            if (opened != null) {
+            val shownNotice = notice
+            if (shownNotice != null) {
                 AlertDialog(
-                    onDismissRequest = { openedSeries = null },
+                    onDismissRequest = { notice = null },
                     confirmButton = {
-                        TextButton(onClick = { openedSeries = null }) {
+                        TextButton(onClick = { notice = null }) {
                             Text(stringResource(R.string.dialog_ok))
                         }
                     },
-                    title = { Text(stringResource(R.string.home_series_pending_title)) },
-                    text = { Text(stringResource(R.string.home_series_pending_body, opened)) },
+                    title = { Text(stringResource(R.string.notice_title)) },
+                    text = { Text(stringResource(noticeMessage(shownNotice))) },
                 )
             }
         }
     }
+}
+
+@StringRes
+private fun noticeMessage(notice: AnimeNotice): Int = when (notice) {
+    AnimeNotice.SOURCE -> R.string.notice_source
+    AnimeNotice.GENRE -> R.string.notice_genre
+    AnimeNotice.ALTERNATIVES -> R.string.notice_alternatives
+    AnimeNotice.SAVE_COVER -> R.string.notice_save_cover
+    AnimeNotice.DOWNLOAD -> R.string.notice_download
+    AnimeNotice.FILTER -> R.string.notice_filter
+    AnimeNotice.SETTINGS -> R.string.notice_settings
 }

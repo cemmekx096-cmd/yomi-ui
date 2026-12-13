@@ -235,4 +235,44 @@
     <string name="completed_confirm_delete_body">File video dari %1$d unduhan akan dihapus dari penyimpanan dan tidak bisa dikembalikan.</string>
     <string name="completed_confirm_delete_yes">Hapus file</string>
     <string name="completed_confirm_cancel">Batal</string>
+    <!-- path: app/src/main/res/values/strings.xml  (TEMPEL di akhir berkas, sebelum baris penutup resources) -->
+    <!-- Halaman anime (Batch 7) -->
+    <string name="anime_back">Kembali</string>
+    <string name="anime_download">Unduh</string>
+    <string name="anime_filter">Filter episode</string>
+    <string name="anime_more">Opsi lainnya</string>
+    <string name="anime_menu_refresh">Segarkan</string>
+    <string name="anime_menu_alternatives">Alternatif</string>
+    <string name="anime_menu_settings">Pengaturan</string>
+    <string name="anime_favorite_add">Tambah ke Disukai</string>
+    <string name="anime_favorite_on">Disukai</string>
+    <string name="anime_info_source">Sumber</string>
+    <string name="anime_info_translation">Terjemahan</string>
+    <string name="anime_info_status">Status</string>
+    <string name="anime_info_episodes">Episode</string>
+    <string name="anime_source_local">Perangkat</string>
+    <string name="anime_status_ongoing">Berjalan</string>
+    <string name="anime_status_completed">Selesai</string>
+    <string name="anime_status_hiatus">Hiatus</string>
+    <string name="anime_description_more">Selengkapnya</string>
+    <string name="anime_description_less">Ringkas</string>
+    <string name="anime_description_empty">Belum ada deskripsi.</string>
+    <string name="anime_cover_open">Perbesar poster</string>
+    <string name="anime_cover_close">Tutup poster</string>
+    <string name="anime_cover_save">Simpan gambar</string>
+    <string name="anime_genre_dialog_title">Cari genre %1$s</string>
+    <string name="anime_genre_in_library">Di Disukai</string>
+    <string name="anime_genre_in_source">Di sumber</string>
+    <string name="anime_dialog_cancel">Batal</string>
+    <string name="anime_not_found">Anime tidak ditemukan.</string>
+    <string name="anime_episodes_header">Episode (%1$d)</string>
+    <string name="anime_episodes_placeholder">Daftar episode dibuat di Batch 8.</string>
+    <string name="notice_title">Belum tersedia</string>
+    <string name="notice_source">Layar sumber dibuat di Batch 11.</string>
+    <string name="notice_genre">Pencarian genre dibuat bersama layar sumber (Batch 11).</string>
+    <string name="notice_alternatives">Menu Alternatif dibuat di Batch 9.</string>
+    <string name="notice_save_cover">Menyimpan gambar ke galeri diurus engine, belum ada di APK UI.</string>
+    <string name="notice_download">Dialog Unduh dibuat di Batch 9.</string>
+    <string name="notice_filter">Sheet filter episode dibuat di Batch 9.</string>
+    <string name="notice_settings">Pengaturan dibuat di Batch 17.</string>
 </resources>
