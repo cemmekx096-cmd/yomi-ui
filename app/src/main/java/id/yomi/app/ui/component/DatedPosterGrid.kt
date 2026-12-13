@@ -63,7 +63,7 @@ fun dateLabel(
     return format(dayStartMillis)
 }
 
-private fun formatDay(dayStartMillis: Long, pattern: String?): String {
+internal fun formatDay(dayStartMillis: Long, pattern: String?): String {
     val format: DateFormat = try {
         if (pattern.isNullOrBlank()) DateFormat.getDateInstance(DateFormat.MEDIUM) else SimpleDateFormat(pattern, Locale.getDefault())
     } catch (e: IllegalArgumentException) {
