@@ -97,12 +97,14 @@ interface AnimeNavigation {
     fun alternatives()
     fun saveCover()
     fun downloadDialog()
+// GANTI JADI:
     fun filter()
     fun settings()
+    fun play(episodeId: EpisodeId)
 }
 
 /** Fitur yang belum tersedia, ditampilkan sebagai pemberitahuan sementara. */
-enum class AnimeNotice { SOURCE, GENRE, ALTERNATIVES, SAVE_COVER, DOWNLOAD, FILTER, SETTINGS }
+enum class AnimeNotice { SOURCE, GENRE, ALTERNATIVES, SAVE_COVER, DOWNLOAD, FILTER, SETTINGS, PLAYER }
 
 /** Kolom info di bawah header: Sumber, Terjemahan, Status, dan jumlah episode. */
 enum class AnimeInfoKind { SOURCE, TRANSLATION, STATUS, EPISODES }

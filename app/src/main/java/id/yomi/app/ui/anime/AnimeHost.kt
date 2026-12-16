@@ -9,33 +9,72 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.yomi.app.contract.Episode
+import id.yomi.app.contract.EpisodeListOptions
+import id.yomi.app.contract.ResumeTarget
+import id.yomi.app.contract.Series
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.YomiServices
 import id.yomi.app.ui.LocalYomiServices
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** ViewModel tipis untuk satu halaman anime: memetakan `library.observeSeries` dan `observeEpisodes`. */
+/**
+ * ViewModel tipis untuk satu halaman anime: memetakan `library.observeSeries`, `observeEpisodes`
+ * (sesuai [EpisodeListOptions] pilihan pengguna), dan `resumeTarget` ke [AnimeUiState].
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AnimeViewModel(
     private val services: YomiServices,
     private val seriesId: SeriesId,
 ) : ViewModel() {
     private val refreshing = MutableStateFlow(false)
     private val refreshError = MutableStateFlow<String?>(null)
+    private val options = MutableStateFlow(EpisodeListOptions())
 
-    val uiState: StateFlow<AnimeUiState> = combine(
+    private data class Content(
+        val series: Series?,
+        val episodes: List<Episode>,
+        val options: EpisodeListOptions,
+        val resume: ResumeTarget?,
+    )
+
+    // Daftar episode mengikuti opsi Filter, Urutkan, dan Tampilan.
+    private val episodes: Flow<List<Episode>> =
+        options.flatMapLatest { current -> services.library.observeEpisodes(seriesId, current) }
+
+    // Tombol play dihitung dari daftar LENGKAP (tanpa filter), supaya "Lanjut" tidak berubah karena filter.
+    private val resume: Flow<ResumeTarget?> =
+        services.library.observeEpisodes(seriesId).map { loadResume() }
+
+    private val content: Flow<Content> = combine(
         services.library.observeSeries(seriesId),
-        services.library.observeEpisodes(seriesId),
-        refreshing,
-        refreshError,
-    ) { series, episodes, isRefreshing, error ->
-        AnimeUiState(series = series, episodes = episodes, isRefreshing = isRefreshing, error = error)
+        episodes,
+        options,
+        resume,
+    ) { series, list, current, target ->
+        Content(series = series, episodes = list, options = current, resume = target)
+    }
+
+    val uiState: StateFlow<AnimeUiState> = combine(content, refreshing, refreshError) { data, isRefreshing, error ->
+        AnimeUiState(
+            series = data.series,
+            episodes = data.episodes,
+            options = data.options,
+            resume = data.resume,
+            isRefreshing = isRefreshing,
+            error = error,
+        )
     }
         .catch { error -> emit(AnimeUiState(error = error.message ?: LOAD_ERROR)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AnimeUiState(isLoading = true))
@@ -63,6 +102,19 @@ class AnimeViewModel(
             val current = uiState.value.series ?: return@launch
             services.library.setFavorite(seriesId, !current.isFavorite)
         }
+    }
+
+    /** Dipakai sheet Filter, Urutkan, dan Tampilan (Batch 9 lama / H1-B3). */
+    fun setOptions(newOptions: EpisodeListOptions) {
+        options.value = newOptions
+    }
+
+    private suspend fun loadResume(): ResumeTarget? = try {
+        services.library.resumeTarget(seriesId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     private companion object {
@@ -114,6 +166,14 @@ fun AnimeHost(
             override fun onOpenDownloadDialog() = navigation.downloadDialog()
             override fun onOpenFilter() = navigation.filter()
             override fun onOpenSettings() = navigation.settings()
+
+            // Tombol Mulai / Lanjut / Tonton ulang.
+            override fun onResume() {
+                val episodeId = state.resume?.episodeId ?: return
+                navigation.play(episodeId)
+            }
+
+            override fun onOptions(options: EpisodeListOptions) = viewModel.setOptions(options)
         },
         modifier = modifier,
     )

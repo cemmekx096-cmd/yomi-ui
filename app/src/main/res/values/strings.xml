@@ -280,4 +280,10 @@
     <string name="info_parts_connections">Koneksi (%1$d)</string>
     <string name="info_parts_hide">Sembunyikan rincian</string>
     <string name="info_parts_show">Tunjukkan rincian</string>
+    <string name="notice_player">Pemutar dibuat di tahap Player (T8).</string>
+    <string name="anime_description_title">Deskripsi</string>
+    <string name="anime_info_episodes_value">%1$d episode</string>
+    <string name="anime_resume_start">Mulai</string>
+    <string name="anime_resume_continue">Lanjut</string>
+    <string name="anime_resume_rewatch">Tonton ulang</string>
 </resources>

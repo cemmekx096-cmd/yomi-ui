@@ -33,6 +33,7 @@ import id.yomi.app.BuildConfig
 import id.yomi.app.R
 import id.yomi.app.contract.ColorSchemeId
 import id.yomi.app.contract.DisplaySettings
+import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.SourceId
 import id.yomi.app.contract.ThemeMode
@@ -164,8 +165,10 @@ fun YomiUiRoot() {
                     override fun settings() {
                         notice = AnimeNotice.SETTINGS
                     }
-                }
-            }
+
+                    override fun play(episodeId: EpisodeId) {
+                        notice = AnimeNotice.PLAYER
+                    }
             when (page) {
                 DebugPage.SHELL -> MainShell(
                     state = ShellUiState(
@@ -378,4 +381,5 @@ private fun noticeMessage(notice: AnimeNotice): Int = when (notice) {
     AnimeNotice.DOWNLOAD -> R.string.notice_download
     AnimeNotice.FILTER -> R.string.notice_filter
     AnimeNotice.SETTINGS -> R.string.notice_settings
+    AnimeNotice.PLAYER -> R.string.notice_player
 }

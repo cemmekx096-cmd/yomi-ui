@@ -1,16 +1,21 @@
 // path: app/src/main/java/id/yomi/app/ui/anime/AnimeScreen.kt
 package id.yomi.app.ui.anime
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,10 +24,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,12 +45,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import id.yomi.app.R
 import id.yomi.app.contract.DisplaySettings
+import id.yomi.app.contract.EpisodeId
+import id.yomi.app.contract.ResumeLabel
+import id.yomi.app.contract.ResumeTarget
 import id.yomi.app.contract.Series
 import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.SeriesOrigin
@@ -52,10 +63,19 @@ import id.yomi.app.contract.SourceId
 import id.yomi.app.ui.component.EmptyState
 import id.yomi.app.ui.theme.YomiTheme
 
+private val TopBarHeight = 56.dp
+
+/** Jarak gulir sampai bilah atas berubah dari transparan menjadi solid. */
+private val TopBarFadeDistance = 160.dp
+
+/** Ruang kosong di bawah daftar supaya baris terakhir tidak tertutup tombol Mulai/Lanjut. */
+private val ResumeButtonClearance = 88.dp
+private const val TITLE_VISIBLE_ALPHA = 0.95f
+
 /**
- * Halaman anime: bilah atas (kembali, unduh, filter, titik tiga), header, lalu daftar episode.
- * Judul pindah ke bilah atas saat header tergulir. Stateless; dialog genre dan poster penuh adalah
- * keadaan sementara layar.
+ * Halaman anime: bilah atas transparan di atas latar poster (menjadi solid dan menampilkan judul saat
+ * tergulir), header, lalu daftar episode. Tombol Mulai/Lanjut/Tonton ulang melayang di kanan bawah.
+ * Stateless; dialog genre dan poster penuh adalah keadaan sementara layar.
  */
 @Composable
 fun AnimeScreen(
@@ -66,62 +86,97 @@ fun AnimeScreen(
     var coverOpen by remember { mutableStateOf(false) }
     var genreChoice by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
-    val titleOnBar by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val fadeDistancePx = with(LocalDensity.current) { TopBarFadeDistance.toPx() }
+    val barAlpha by remember(fadeDistancePx) {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) {
+                1f
+            } else {
+                (listState.firstVisibleItemScrollOffset / fadeDistancePx).coerceIn(0f, 1f)
+            }
+        }
+    }
     val series = state.series
+    val resume = state.resume
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-            AnimeTopBar(title = if (titleOnBar) series?.title else null, actions = actions)
-            // Tinggi tetap supaya isi tidak bergeser saat indikator muncul.
-            Box(modifier = Modifier.height(4.dp)) {
-                if (state.isRefreshing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            Box(modifier = Modifier.weight(1f)) {
-                when {
-                    state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    series == null -> EmptyState(message = stringResource(R.string.anime_not_found))
-                    else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                        item(key = "header") {
-                            AnimeHeader(
-                                series = series,
-                                episodeCount = state.episodes.size,
-                                onCover = { coverOpen = true },
-                                onToggleFavorite = actions::onToggleFavorite,
-                                onOpenSource = actions::onOpenSource,
-                                onGenre = { genreChoice = it },
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                series == null -> EmptyState(
+                    message = stringResource(R.string.anime_not_found),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                else -> LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = bottomInset + ResumeButtonClearance),
+                ) {
+                    item(key = "header") {
+                        AnimeHeader(
+                            series = series,
+                            episodeCount = state.episodes.size,
+                            onCover = { coverOpen = true },
+                            onToggleFavorite = actions::onToggleFavorite,
+                            onOpenSource = actions::onOpenSource,
+                            onGenre = { genreChoice = it },
+                        )
+                    }
+                    val error = state.error
+                    if (error != null) {
+                        item(key = "error") {
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                             )
                         }
-                        val error = state.error
-                        if (error != null) {
-                            item(key = "error") {
-                                Text(
-                                    text = error,
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                        // TODO(Batch 8): ganti dengan daftar episode (geser, mode pilih, ikon unduh, tombol play).
-                        item(key = "episodes") {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.anime_episodes_header, state.episodes.size),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = stringResource(R.string.anime_episodes_placeholder),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                    }
+                    // TODO(H1-B2): ganti dengan daftar episode (geser, mode pilih, ikon unduh).
+                    item(key = "episodes") {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.anime_episodes_header, state.episodes.size),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = stringResource(R.string.anime_episodes_placeholder),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
+            }
+
+            // Bilah atas melayang di atas isi. Indikator muat ulang menempel tepat di bawahnya.
+            Column(modifier = Modifier.align(Alignment.TopCenter)) {
+                AnimeTopBar(
+                    title = if (barAlpha > TITLE_VISIBLE_ALPHA) series?.title else null,
+                    backgroundAlpha = barAlpha,
+                    actions = actions,
+                )
+                if (state.isRefreshing) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            }
+
+            // Hanya tampil bila ada episode yang bisa diputar.
+            if (series != null && resume?.episodeId != null) {
+                ResumeButton(
+                    label = resume.label,
+                    onClick = actions::onResume,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(16.dp),
+                )
             }
         }
     }
@@ -160,11 +215,37 @@ fun AnimeScreen(
 }
 
 @Composable
-private fun AnimeTopBar(title: String?, actions: AnimeActions) {
+private fun ResumeButton(label: ResumeLabel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+        text = { Text(stringResource(resumeLabelRes(label))) },
+        modifier = modifier,
+    )
+}
+
+@StringRes
+private fun resumeLabelRes(label: ResumeLabel): Int = when (label) {
+    ResumeLabel.START -> R.string.anime_resume_start
+    ResumeLabel.CONTINUE -> R.string.anime_resume_continue
+    ResumeLabel.REWATCH -> R.string.anime_resume_rewatch
+}
+
+/** Bilah atas: transparan di atas poster, lalu solid (dengan judul) setelah tergulir. */
+@Composable
+private fun AnimeTopBar(
+    title: String?,
+    backgroundAlpha: Float,
+    actions: AnimeActions,
+    modifier: Modifier = Modifier,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background.copy(alpha = backgroundAlpha))
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .height(TopBarHeight)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -250,7 +331,13 @@ private fun previewSeries() = Series(
 @Composable
 private fun AnimeScreenPreview() {
     YomiTheme(display = DisplaySettings()) {
-        AnimeScreen(state = AnimeUiState(series = previewSeries()), actions = previewActions)
+        AnimeScreen(
+            state = AnimeUiState(
+                series = previewSeries(),
+                resume = ResumeTarget(EpisodeId("demo:sampel#3"), ResumeLabel.CONTINUE, 600_000L),
+            ),
+            actions = previewActions,
+        )
     }
 }
 
