@@ -275,4 +275,9 @@
     <string name="notice_download">Dialog Unduh dibuat di Batch 9.</string>
     <string name="notice_filter">Sheet filter episode dibuat di Batch 9.</string>
     <string name="notice_settings">Pengaturan dibuat di Batch 17.</string>
+    <!-- path: app/src/main/res/values/strings.xml  (TEMPEL di akhir berkas, sebelum baris penutup resources) -->
+    <!-- Lembar Info unduhan: revisi (Batch 7b) -->
+    <string name="info_parts_connections">Koneksi (%1$d)</string>
+    <string name="info_parts_hide">Sembunyikan rincian</string>
+    <string name="info_parts_show">Tunjukkan rincian</string>
 </resources>

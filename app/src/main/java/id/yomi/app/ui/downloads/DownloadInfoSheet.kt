@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -25,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -88,7 +92,7 @@ fun DownloadInfoContent(
     modifier: Modifier = Modifier,
 ) {
     val task = detail.task
-    var showAll by remember(task.id) { mutableStateOf(false) }
+    var showParts by remember(task.id) { mutableStateOf(true) }
     var confirmCancel by remember { mutableStateOf(false) }
     val status = statusText(task)
 
@@ -111,9 +115,15 @@ fun DownloadInfoContent(
         }
         InfoTable(detail = detail, status = status)
         DownloadProgressBar(fraction = task.percent / 100f, style = progressStyleOf(task.status))
-        PartStrip(states = stripStates(detail))
-        ActionButtons(task = task, actions = actions, onCancel = { confirmCancel = true })
-        PartsSection(detail = detail, showAll = showAll, onToggle = { showAll = !showAll })
+        PartStrip(cells = stripCells(detail))
+        ActionButtons(
+            task = task,
+            partsVisible = showParts,
+            onToggleParts = { showParts = !showParts },
+            actions = actions,
+            onCancel = { confirmCancel = true },
+        )
+        if (showParts) PartsSection(detail = detail)
     }
 
     if (confirmCancel) {
@@ -156,13 +166,18 @@ private fun InfoTable(detail: TaskDetail, status: String) {
                     if (detail.supportsResume) R.string.info_support_yes else R.string.info_support_no,
                     detail.connections.size,
                 ),
+                valueColor = if (detail.supportsResume) LocalYomiExtras.current.success else MaterialTheme.colorScheme.onSurface,
             )
         }
     }
 }
 
 @Composable
-private fun InfoRow(@StringRes label: Int, value: String) {
+private fun InfoRow(
+    @StringRes label: Int,
+    value: String,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(label),
@@ -173,7 +188,7 @@ private fun InfoRow(@StringRes label: Int, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = valueColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -181,41 +196,60 @@ private fun InfoRow(@StringRes label: Int, value: String) {
     }
 }
 
-/** Garis tipis: satu petak per segmen (HLS) atau per koneksi, diwarnai menurut statusnya. */
+/**
+ * Garis tipis di bawah bar progres: satu petak per koneksi (file utuh) atau per segmen yang sedang
+ * diunduh (HLS), jadi hanya 4 sampai 12 petak sesuai pengaturan. Tiap petak terisi sesuai persennya.
+ */
 @Composable
-private fun PartStrip(states: List<PartStateKind>) {
-    if (states.isEmpty()) return
+private fun PartStrip(cells: List<StripCell>) {
+    if (cells.isEmpty()) return
     val extras = LocalYomiExtras.current
     val colors = MaterialTheme.colorScheme
-    val done = extras.success
-    val running = extras.gradientEnd
+    val fill = extras.success
     val failed = colors.error
-    val pending = colors.surfaceVariant
+    val track = colors.surfaceVariant
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(6.dp),
     ) {
-        val cell = size.width / states.size
-        states.forEachIndexed { index, state ->
-            val color: Color = when (state) {
-                PartStateKind.DONE -> done
-                PartStateKind.RUNNING -> running
-                PartStateKind.FAILED -> failed
-                PartStateKind.PENDING -> pending
+        val gap = 3.dp.toPx()
+        val count = cells.size
+        val cellWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
+        cells.forEachIndexed { index, cell ->
+            val x = index * (cellWidth + gap)
+            drawRect(color = track, topLeft = Offset(x, 0f), size = Size(cellWidth, size.height))
+            val filled = cellWidth * cell.percent.coerceIn(0, 100) / 100f
+            if (filled > 0f) {
+                drawRect(
+                    color = if (cell.state == PartStateKind.FAILED) failed else fill,
+                    topLeft = Offset(x, 0f),
+                    size = Size(filled, size.height),
+                )
             }
-            drawRect(
-                color = color,
-                topLeft = Offset(index * cell, 0f),
-                size = Size((cell - 1f).coerceAtLeast(1f), size.height),
-            )
         }
     }
 }
 
 @Composable
-private fun ActionButtons(task: TaskState, actions: DownloadsActions, onCancel: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+private fun ActionButtons(
+    task: TaskState,
+    partsVisible: Boolean,
+    onToggleParts: () -> Unit,
+    actions: DownloadsActions,
+    onCancel: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OutlinedIconButton(onClick = onToggleParts) {
+            Icon(
+                imageVector = if (partsVisible) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(if (partsVisible) R.string.info_parts_hide else R.string.info_parts_show),
+            )
+        }
         when (infoPrimaryAction(task.status)) {
             InfoAction.PAUSE -> FilledTonalButton(onClick = { actions.onPause(task.id) }, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Filled.Pause, contentDescription = null)
@@ -229,40 +263,27 @@ private fun ActionButtons(task: TaskState, actions: DownloadsActions, onCancel: 
                 Icon(Icons.Filled.Refresh, contentDescription = null)
                 Text(stringResource(R.string.downloads_retry), modifier = Modifier.padding(start = 8.dp))
             }
-            null -> Unit
+            null -> Spacer(modifier = Modifier.weight(1f))
         }
-        OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = onCancel) {
             Text(stringResource(R.string.downloads_menu_cancel))
         }
     }
 }
 
+/** Daftar rincian: koneksi (file utuh) atau segmen yang sedang diunduh (HLS). Bisa disembunyikan. */
 @Composable
-private fun PartsSection(detail: TaskDetail, showAll: Boolean, onToggle: () -> Unit) {
+private fun PartsSection(detail: TaskDetail) {
     val isHls = detail.segments != null
-    val rows = partRows(detail, showAll)
-    val title = if (showAll) {
-        stringResource(
-            if (isHls) R.string.info_parts_all_segments else R.string.info_parts_all_connections,
-            partCount(detail),
-        )
-    } else {
-        stringResource(
-            if (isHls) R.string.info_parts_active_segments else R.string.info_parts_active_connections,
-            activePartCount(detail),
-        )
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onToggle) {
-            Text(stringResource(if (showAll) R.string.info_hide else R.string.info_show_all))
-        }
-    }
+    val rows = partRows(detail)
+    Text(
+        text = stringResource(
+            if (isHls) R.string.info_parts_active_segments else R.string.info_parts_connections,
+            rows.size,
+        ),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
     if (rows.isEmpty()) {
         Text(
             text = stringResource(R.string.info_no_active_parts),
