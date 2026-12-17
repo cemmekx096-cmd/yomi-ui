@@ -21,7 +21,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        buildConfigField("String", "STAGE", "\"T2\"")
+        buildConfigField("String", "STAGE", "\"H1-B1\"")
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
     }

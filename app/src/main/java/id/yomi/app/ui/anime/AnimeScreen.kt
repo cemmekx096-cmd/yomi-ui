@@ -74,8 +74,9 @@ private const val TITLE_VISIBLE_ALPHA = 0.95f
 
 /**
  * Halaman anime: bilah atas transparan di atas latar poster (menjadi solid dan menampilkan judul saat
- * tergulir), header, lalu daftar episode. Tombol Mulai/Lanjut/Tonton ulang melayang di kanan bawah.
- * Stateless; dialog genre dan poster penuh adalah keadaan sementara layar.
+ * tergulir), header, lalu daftar episode. Tombol Mulai/Lanjut/Tonton ulang melayang di kanan bawah dan
+ * mengecil menjadi ikon saat daftar digulir. Stateless; dialog genre dan poster penuh adalah keadaan
+ * sementara layar.
  */
 @Composable
 fun AnimeScreen(
@@ -116,7 +117,7 @@ fun AnimeScreen(
                     item(key = "header") {
                         AnimeHeader(
                             series = series,
-                            episodeCount = state.episodes.size,
+                            episodeCount = state.totalEpisodeCount,
                             onCover = { coverOpen = true },
                             onToggleFavorite = actions::onToggleFavorite,
                             onOpenSource = actions::onOpenSource,
@@ -141,7 +142,7 @@ fun AnimeScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = stringResource(R.string.anime_episodes_header, state.episodes.size),
+                                text = stringResource(R.string.anime_episodes_header, state.totalEpisodeCount),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -167,10 +168,11 @@ fun AnimeScreen(
                 }
             }
 
-            // Hanya tampil bila ada episode yang bisa diputar.
+            // Hanya tampil bila ada episode yang bisa diputar. Mengecil jadi ikon saat bilah atas solid.
             if (series != null && resume?.episodeId != null) {
                 ResumeButton(
                     label = resume.label,
+                    expanded = barAlpha <= TITLE_VISIBLE_ALPHA,
                     onClick = actions::onResume,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -215,11 +217,19 @@ fun AnimeScreen(
 }
 
 @Composable
-private fun ResumeButton(label: ResumeLabel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ResumeButton(
+    label: ResumeLabel,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val text = stringResource(resumeLabelRes(label))
     ExtendedFloatingActionButton(
         onClick = onClick,
-        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
-        text = { Text(stringResource(resumeLabelRes(label))) },
+        expanded = expanded,
+        // Saat mengecil hanya ikon yang terlihat, jadi ikon perlu deskripsi untuk pembaca layar.
+        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = if (expanded) null else text) },
+        text = { Text(text) },
         modifier = modifier,
     )
 }
@@ -334,6 +344,7 @@ private fun AnimeScreenPreview() {
         AnimeScreen(
             state = AnimeUiState(
                 series = previewSeries(),
+                totalEpisodeCount = 12,
                 resume = ResumeTarget(EpisodeId("demo:sampel#3"), ResumeLabel.CONTINUE, 600_000L),
             ),
             actions = previewActions,

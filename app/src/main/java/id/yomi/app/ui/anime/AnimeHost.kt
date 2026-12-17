@@ -42,36 +42,41 @@ class AnimeViewModel(
     private val refreshError = MutableStateFlow<String?>(null)
     private val options = MutableStateFlow(EpisodeListOptions())
 
+    /** Hal yang dihitung dari daftar episode LENGKAP (tanpa filter). */
+    private data class Overall(val totalEpisodes: Int, val resume: ResumeTarget?)
+
     private data class Content(
         val series: Series?,
         val episodes: List<Episode>,
         val options: EpisodeListOptions,
-        val resume: ResumeTarget?,
+        val overall: Overall,
     )
 
     // Daftar episode mengikuti opsi Filter, Urutkan, dan Tampilan.
     private val episodes: Flow<List<Episode>> =
         options.flatMapLatest { current -> services.library.observeEpisodes(seriesId, current) }
 
-    // Tombol play dihitung dari daftar LENGKAP (tanpa filter), supaya "Lanjut" tidak berubah karena filter.
-    private val resume: Flow<ResumeTarget?> =
-        services.library.observeEpisodes(seriesId).map { loadResume() }
+    // Jumlah episode dan tombol play dihitung dari daftar lengkap, supaya "Episode 16" dan "Lanjut"
+    // tidak berubah hanya karena pengguna memasang filter.
+    private val overall: Flow<Overall> = services.library.observeEpisodes(seriesId)
+        .map { all -> Overall(totalEpisodes = all.size, resume = loadResume()) }
 
     private val content: Flow<Content> = combine(
         services.library.observeSeries(seriesId),
         episodes,
         options,
-        resume,
-    ) { series, list, current, target ->
-        Content(series = series, episodes = list, options = current, resume = target)
+        overall,
+    ) { series, list, current, whole ->
+        Content(series = series, episodes = list, options = current, overall = whole)
     }
 
     val uiState: StateFlow<AnimeUiState> = combine(content, refreshing, refreshError) { data, isRefreshing, error ->
         AnimeUiState(
             series = data.series,
             episodes = data.episodes,
+            totalEpisodeCount = data.overall.totalEpisodes,
             options = data.options,
-            resume = data.resume,
+            resume = data.overall.resume,
             isRefreshing = isRefreshing,
             error = error,
         )
@@ -104,7 +109,7 @@ class AnimeViewModel(
         }
     }
 
-    /** Dipakai sheet Filter, Urutkan, dan Tampilan (Batch 9 lama / H1-B3). */
+    /** Dipakai sheet Filter, Urutkan, dan Tampilan (H1-B3). */
     fun setOptions(newOptions: EpisodeListOptions) {
         options.value = newOptions
     }

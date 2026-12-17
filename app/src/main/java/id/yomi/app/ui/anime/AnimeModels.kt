@@ -15,7 +15,10 @@ import id.yomi.app.contract.SourceId
 /** Keadaan halaman anime. Immutable, dipakai langsung oleh [AnimeScreen]. */
 data class AnimeUiState(
     val series: Series? = null,
+    /** Episode yang tampil (sudah mengikuti Filter, Urutkan, dan Tampilan). */
     val episodes: List<Episode> = emptyList(),
+    /** Jumlah SELURUH episode, tidak terpengaruh filter. Dipakai kolom info dan judul daftar episode. */
+    val totalEpisodeCount: Int = 0,
     val options: EpisodeListOptions = EpisodeListOptions(),
     /** Mode pilih di daftar episode. Tidak kosong = mode pilih aktif. */
     val selected: Set<EpisodeId> = emptySet(),
@@ -51,7 +54,7 @@ data class DownloadChoice(
 )
 
 /**
- * Aksi halaman anime. Aksi untuk daftar episode dan dialog Unduh (Batch 8 dan 9) punya isi bawaan
+ * Aksi halaman anime. Aksi untuk daftar episode dan dialog Unduh (H1-B2 sampai H1-B4) punya isi bawaan
  * kosong supaya batch sekarang bisa dibuild; dilengkapi di batch tersebut.
  */
 interface AnimeActions {
@@ -66,7 +69,7 @@ interface AnimeActions {
     fun onOpenFilter()
     fun onOpenSettings()
 
-    // ---- Batch 8: daftar episode ----
+    // ---- H1-B2: daftar episode ----
     fun onEpisode(id: EpisodeId) {}
     fun onResume() {}
     fun onSwipeBookmark(id: EpisodeId) {}
@@ -82,7 +85,7 @@ interface AnimeActions {
     fun onDownloadSelected() {}
     fun onEpisodeDownload(id: EpisodeId, action: EpisodeDownloadAction) {}
 
-    // ---- Batch 9: dialog Unduh dan sheet filter ----
+    // ---- H1-B3 dan H1-B4: sheet filter dan dialog Unduh ----
     fun onRequestDownloadOptions() {}
     fun onConfirmDownload(choice: DownloadChoice) {}
     fun onOptions(options: EpisodeListOptions) {}
@@ -97,7 +100,6 @@ interface AnimeNavigation {
     fun alternatives()
     fun saveCover()
     fun downloadDialog()
-// GANTI JADI:
     fun filter()
     fun settings()
     fun play(episodeId: EpisodeId)
