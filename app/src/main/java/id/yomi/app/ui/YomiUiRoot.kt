@@ -169,6 +169,8 @@ fun YomiUiRoot() {
                     override fun play(episodeId: EpisodeId) {
                         notice = AnimeNotice.PLAYER
                     }
+                }
+            }
             when (page) {
                 DebugPage.SHELL -> MainShell(
                     state = ShellUiState(
