@@ -235,7 +235,7 @@
     <string name="completed_confirm_delete_body">File video dari %1$d unduhan akan dihapus dari penyimpanan dan tidak bisa dikembalikan.</string>
     <string name="completed_confirm_delete_yes">Hapus file</string>
     <string name="completed_confirm_cancel">Batal</string>
-    <!-- path: app/src/main/res/values/strings.xml  (TEMPEL di akhir berkas, sebelum baris penutup resources) -->
+
     <!-- Halaman anime (Batch 7) -->
     <string name="anime_back">Kembali</string>
     <string name="anime_download">Unduh</string>
@@ -266,6 +266,7 @@
     <string name="anime_dialog_cancel">Batal</string>
     <string name="anime_not_found">Anime tidak ditemukan.</string>
     <string name="anime_episodes_header">Episode (%1$d)</string>
+    <string name="anime_episodes_placeholder">Daftar episode dibuat di Batch 8.</string>
     <string name="notice_title">Belum tersedia</string>
     <string name="notice_source">Layar sumber dibuat di H3.</string>
     <string name="notice_genre">Pencarian genre dibuat bersama layar sumber (H3).</string>
@@ -275,13 +276,18 @@
     <string name="notice_filter">Sheet filter episode dibuat di H1-B3.</string>
     <string name="notice_settings">Pengaturan dibuat di H5.</string>
 
+    <!-- Lembar Info unduhan: revisi (Batch 7b) -->
+    <string name="info_parts_connections">Koneksi (%1$d)</string>
+    <string name="info_parts_hide">Sembunyikan rincian</string>
+    <string name="info_parts_show">Tunjukkan rincian</string>
+
     <!-- Halaman anime: header (H1-B1) -->
+    <string name="notice_player">Pemutar dibuat di tahap Player (H4).</string>
     <string name="anime_description_title">Deskripsi</string>
     <string name="anime_info_episodes_value">%1$d episode</string>
     <string name="anime_resume_start">Mulai</string>
     <string name="anime_resume_continue">Lanjut</string>
     <string name="anime_resume_rewatch">Tonton ulang</string>
-    <string name="notice_player">Pemutar dibuat di tahap Player (H4).</string>
 
     <!-- Halaman anime: daftar episode (H1-B2) -->
     <string name="anime_episodes_header_filtered">Episode (%1$d dari %2$d)</string>
