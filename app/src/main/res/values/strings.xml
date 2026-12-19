@@ -266,24 +266,55 @@
     <string name="anime_dialog_cancel">Batal</string>
     <string name="anime_not_found">Anime tidak ditemukan.</string>
     <string name="anime_episodes_header">Episode (%1$d)</string>
-    <string name="anime_episodes_placeholder">Daftar episode dibuat di Batch 8.</string>
     <string name="notice_title">Belum tersedia</string>
-    <string name="notice_source">Layar sumber dibuat di Batch 11.</string>
-    <string name="notice_genre">Pencarian genre dibuat bersama layar sumber (Batch 11).</string>
-    <string name="notice_alternatives">Menu Alternatif dibuat di Batch 9.</string>
+    <string name="notice_source">Layar sumber dibuat di H3.</string>
+    <string name="notice_genre">Pencarian genre dibuat bersama layar sumber (H3).</string>
+    <string name="notice_alternatives">Menu Alternatif dibuat di H1-B5.</string>
     <string name="notice_save_cover">Menyimpan gambar ke galeri diurus engine, belum ada di APK UI.</string>
-    <string name="notice_download">Dialog Unduh dibuat di Batch 9.</string>
-    <string name="notice_filter">Sheet filter episode dibuat di Batch 9.</string>
-    <string name="notice_settings">Pengaturan dibuat di Batch 17.</string>
-    <!-- path: app/src/main/res/values/strings.xml  (TEMPEL di akhir berkas, sebelum baris penutup resources) -->
-    <!-- Lembar Info unduhan: revisi (Batch 7b) -->
-    <string name="info_parts_connections">Koneksi (%1$d)</string>
-    <string name="info_parts_hide">Sembunyikan rincian</string>
-    <string name="info_parts_show">Tunjukkan rincian</string>
-    <string name="notice_player">Pemutar dibuat di tahap Player (T8).</string>
+    <string name="notice_download">Dialog Unduh dibuat di H1-B4.</string>
+    <string name="notice_filter">Sheet filter episode dibuat di H1-B3.</string>
+    <string name="notice_settings">Pengaturan dibuat di H5.</string>
+
+    <!-- Halaman anime: header (H1-B1) -->
     <string name="anime_description_title">Deskripsi</string>
     <string name="anime_info_episodes_value">%1$d episode</string>
     <string name="anime_resume_start">Mulai</string>
     <string name="anime_resume_continue">Lanjut</string>
     <string name="anime_resume_rewatch">Tonton ulang</string>
+    <string name="notice_player">Pemutar dibuat di tahap Player (H4).</string>
+
+    <!-- Halaman anime: daftar episode (H1-B2) -->
+    <string name="anime_episodes_header_filtered">Episode (%1$d dari %2$d)</string>
+    <string name="anime_episodes_empty">Belum ada episode.</string>
+    <string name="anime_episodes_filtered_empty">Tidak ada episode yang cocok dengan filter.</string>
+    <string name="anime_episode_number">Episode %1$s</string>
+    <string name="anime_episode_progress">Progres: %1$s/%2$s</string>
+    <string name="anime_episode_progress_no_total">Progres: %1$s</string>
+    <string name="anime_episode_bookmarked">Ditandai</string>
+    <string name="anime_swipe_bookmark">Tandai episode</string>
+    <string name="anime_swipe_unbookmark">Hapus tanda episode</string>
+    <string name="anime_swipe_watched">Tandai sudah ditonton</string>
+    <string name="anime_swipe_unwatched">Tandai belum ditonton</string>
+    <string name="anime_dl_start">Unduh episode</string>
+    <string name="anime_dl_queued">Menunggu antrean unduhan</string>
+    <string name="anime_dl_progress">Mengunduh, %1$d persen</string>
+    <string name="anime_dl_paused">Unduhan dijeda, %1$d persen</string>
+    <string name="anime_dl_done">Sudah diunduh</string>
+    <string name="anime_dl_failed">Unduhan gagal</string>
+    <string name="anime_dl_action_pause">Jeda</string>
+    <string name="anime_dl_action_resume">Lanjutkan</string>
+    <string name="anime_dl_action_cancel">Batalkan unduhan</string>
+    <string name="anime_dl_action_delete">Hapus unduhan</string>
+    <string name="anime_dl_action_retry">Coba lagi</string>
+    <string name="anime_selection_count">%1$d dipilih</string>
+    <string name="anime_selection_close">Batalkan pilihan</string>
+    <string name="anime_selection_all">Pilih semua</string>
+    <string name="anime_selection_invert">Balik pilihan</string>
+    <string name="anime_action_bookmark">Tandai</string>
+    <string name="anime_action_unbookmark">Hapus tanda</string>
+    <string name="anime_action_watched">Tandai sudah ditonton</string>
+    <string name="anime_action_unwatched">Tandai belum ditonton</string>
+    <string name="anime_action_mark_previous">Tandai semua sebelumnya sebagai ditonton</string>
+    <string name="anime_action_mark_following">Tandai semua sesudahnya sebagai ditonton</string>
+    <string name="anime_action_download">Unduh yang dipilih</string>
 </resources>

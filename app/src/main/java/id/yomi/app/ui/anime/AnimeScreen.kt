@@ -1,9 +1,9 @@
 // path: app/src/main/java/id/yomi/app/ui/anime/AnimeScreen.kt
 package id.yomi.app.ui.anime
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +52,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import id.yomi.app.R
 import id.yomi.app.contract.DisplaySettings
+import id.yomi.app.contract.Episode
+import id.yomi.app.contract.EpisodeDownloadState
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.ResumeLabel
 import id.yomi.app.contract.ResumeTarget
@@ -68,15 +70,16 @@ private val TopBarHeight = 56.dp
 /** Jarak gulir sampai bilah atas berubah dari transparan menjadi solid. */
 private val TopBarFadeDistance = 160.dp
 
-/** Ruang kosong di bawah daftar supaya baris terakhir tidak tertutup tombol Mulai/Lanjut. */
-private val ResumeButtonClearance = 88.dp
+/** Ruang kosong di bawah daftar supaya baris terakhir tidak tertutup tombol Mulai/Lanjut atau bilah aksi. */
+private val BottomClearance = 88.dp
 private const val TITLE_VISIBLE_ALPHA = 0.95f
 
 /**
  * Halaman anime: bilah atas transparan di atas latar poster (menjadi solid dan menampilkan judul saat
  * tergulir), header, lalu daftar episode. Tombol Mulai/Lanjut/Tonton ulang melayang di kanan bawah dan
- * mengecil menjadi ikon saat daftar digulir. Stateless; dialog genre dan poster penuh adalah keadaan
- * sementara layar.
+ * mengecil menjadi ikon saat digulir. Tekan lama sebuah episode masuk mode pilih: bilah atas dan bilah
+ * aksi bawah menggantikan tampilan biasa, dan tombol Kembali keluar dari mode pilih lebih dulu.
+ * Stateless; dialog genre dan poster penuh adalah keadaan sementara layar.
  */
 @Composable
 fun AnimeScreen(
@@ -99,7 +102,12 @@ fun AnimeScreen(
     }
     val series = state.series
     val resume = state.resume
+    val selectionActive = state.selected.isNotEmpty()
+    val selection = remember(state.episodes, state.selected) { selectionInfo(state.episodes, state.selected) }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    // Tombol Kembali sistem menutup mode pilih dulu, baru meninggalkan halaman.
+    BackHandler(enabled = selectionActive) { actions.onClearSelection() }
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -112,7 +120,7 @@ fun AnimeScreen(
                 else -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = bottomInset + ResumeButtonClearance),
+                    contentPadding = PaddingValues(bottom = bottomInset + BottomClearance),
                 ) {
                     item(key = "header") {
                         AnimeHeader(
@@ -135,41 +143,42 @@ fun AnimeScreen(
                             )
                         }
                     }
-                    // TODO(H1-B2): ganti dengan daftar episode (geser, mode pilih, ikon unduh).
-                    item(key = "episodes") {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.anime_episodes_header, state.totalEpisodeCount),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = stringResource(R.string.anime_episodes_placeholder),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    episodeItems(state = state, actions = actions)
                 }
             }
 
             // Bilah atas melayang di atas isi. Indikator muat ulang menempel tepat di bawahnya.
             Column(modifier = Modifier.align(Alignment.TopCenter)) {
-                AnimeTopBar(
-                    title = if (barAlpha > TITLE_VISIBLE_ALPHA) series?.title else null,
-                    backgroundAlpha = barAlpha,
-                    actions = actions,
-                )
+                if (selectionActive) {
+                    EpisodeSelectionTopBar(
+                        count = selection.count,
+                        onClose = actions::onClearSelection,
+                        onSelectAll = actions::onSelectAll,
+                        onInvert = actions::onInvertSelection,
+                    )
+                } else {
+                    AnimeTopBar(
+                        title = if (barAlpha > TITLE_VISIBLE_ALPHA) series?.title else null,
+                        backgroundAlpha = barAlpha,
+                        actions = actions,
+                    )
+                }
                 if (state.isRefreshing) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
 
-            // Hanya tampil bila ada episode yang bisa diputar. Mengecil jadi ikon saat bilah atas solid.
-            if (series != null && resume?.episodeId != null) {
+            if (series != null && selectionActive) {
+                EpisodeSelectionActionBar(
+                    info = selection,
+                    actions = actions,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+
+            // Hanya tampil di luar mode pilih dan bila ada episode yang bisa diputar.
+            // Mengecil jadi ikon saat bilah atas sudah solid (daftar tergulir).
+            if (series != null && !selectionActive && resume?.episodeId != null) {
                 ResumeButton(
                     label = resume.label,
                     expanded = barAlpha <= TITLE_VISIBLE_ALPHA,
@@ -332,9 +341,43 @@ private fun previewSeries() = Series(
     status = SeriesStatus.ONGOING,
     languageTag = "ko",
     languageLabel = "Korea",
-    totalEpisodes = 12,
+    totalEpisodes = 7,
     isFavorite = true,
     folderName = null,
+)
+
+private fun previewEpisode(
+    number: Int,
+    watched: Boolean = false,
+    bookmarked: Boolean = false,
+    position: Long = 0L,
+    state: EpisodeDownloadState = EpisodeDownloadState.NONE,
+    percent: Int = 0,
+) = Episode(
+    id = EpisodeId("demo:sampel#$number"),
+    seriesId = SeriesId("demo:sampel"),
+    number = number.toFloat(),
+    title = if (number % 2 == 0) "Pertemuan di balkon istana" else null,
+    uploadedAtMillis = null,
+    summary = if (number == 1) "Ringkasan singkat episode pertama." else null,
+    thumbnailUrl = null,
+    isWatched = watched,
+    isBookmarked = bookmarked,
+    watchedPositionMs = position,
+    durationMs = 3_614_000L,
+    downloadState = state,
+    downloadPercent = percent,
+    localUri = null,
+)
+
+private fun previewEpisodes() = listOf(
+    previewEpisode(1, watched = true, state = EpisodeDownloadState.COMPLETED),
+    previewEpisode(2, bookmarked = true, state = EpisodeDownloadState.DOWNLOADING, percent = 45),
+    previewEpisode(3, position = 1_455_000L),
+    previewEpisode(4, state = EpisodeDownloadState.PAUSED, percent = 60),
+    previewEpisode(5, state = EpisodeDownloadState.FAILED),
+    previewEpisode(6, state = EpisodeDownloadState.QUEUED),
+    previewEpisode(7),
 )
 
 @Preview(showBackground = true, name = "Halaman anime")
@@ -344,9 +387,39 @@ private fun AnimeScreenPreview() {
         AnimeScreen(
             state = AnimeUiState(
                 series = previewSeries(),
-                totalEpisodeCount = 12,
-                resume = ResumeTarget(EpisodeId("demo:sampel#3"), ResumeLabel.CONTINUE, 600_000L),
+                episodes = previewEpisodes(),
+                totalEpisodeCount = 7,
+                resume = ResumeTarget(EpisodeId("demo:sampel#3"), ResumeLabel.CONTINUE, 1_455_000L),
             ),
+            actions = previewActions,
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Mode pilih")
+@Composable
+private fun AnimeScreenSelectionPreview() {
+    val episodes = previewEpisodes()
+    YomiTheme(display = DisplaySettings()) {
+        AnimeScreen(
+            state = AnimeUiState(
+                series = previewSeries(),
+                episodes = episodes,
+                totalEpisodeCount = 7,
+                selected = setOf(episodes[1].id),
+                resume = ResumeTarget(EpisodeId("demo:sampel#3"), ResumeLabel.CONTINUE, 1_455_000L),
+            ),
+            actions = previewActions,
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Tanpa episode")
+@Composable
+private fun AnimeScreenNoEpisodesPreview() {
+    YomiTheme(display = DisplaySettings()) {
+        AnimeScreen(
+            state = AnimeUiState(series = previewSeries()),
             actions = previewActions,
         )
     }

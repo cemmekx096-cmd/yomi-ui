@@ -40,8 +40,11 @@ data class AnimeUiState(
 /** Pilihan cakupan di dialog Unduh. */
 enum class DownloadScope { ALL, NEXT_N, SELECTED }
 
-/** Aksi pada ikon unduh di baris episode. */
-enum class EpisodeDownloadAction { PAUSE, RESUME, CANCEL, DELETE, RETRY }
+/**
+ * Aksi pada ikon unduh di baris episode. START = mulai mengunduh episode yang belum terunduh
+ * (membuka dialog Unduh, H1-B4); lainnya diteruskan ke DownloadManager lewat penyambung.
+ */
+enum class EpisodeDownloadAction { START, PAUSE, RESUME, CANCEL, DELETE, RETRY }
 
 /** Pilihan pengguna di dialog Unduh. */
 data class DownloadChoice(
