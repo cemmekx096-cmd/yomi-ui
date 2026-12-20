@@ -36,17 +36,9 @@ fun formatEpisodeDate(millis: Long, zone: TimeZone = TimeZone.getDefault()): Str
     return "$day $month ${calendar.get(Calendar.YEAR)}"
 }
 
-/**
- * Baris kedua di bawah judul episode: "#159 • 10 Nov 2026". Bagian "#N" hanya dipakai bila judul sendiri yang
- * tampil (kalau tidak, nomor sudah ada di judul "Episode N"). Null bila tidak ada yang bisa ditampilkan.
- */
-fun episodeSubtitle(episode: Episode, showsTitle: Boolean, zone: TimeZone = TimeZone.getDefault()): String? {
-    val parts = buildList {
-        if (showsTitle) add("#" + formatEpisodeNumber(episode.number))
-        episode.uploadedAtMillis?.let { add(formatEpisodeDate(it, zone)) }
-    }
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" • ")
-}
+/** Baris waktu di bawah judul episode (tanggal unggah atau pembaruan), mis. "10 Nov 2026". Null bila tidak diketahui. */
+fun episodeDateLabel(episode: Episode, zone: TimeZone = TimeZone.getDefault()): String? =
+    episode.uploadedAtMillis?.let { formatEpisodeDate(it, zone) }
 
 /** Episode bernomor terkecil di daftar yang tampil; dipakai menu "Mulai dari awal". */
 fun firstEpisodeId(episodes: List<Episode>): EpisodeId? = episodes.minByOrNull { it.number }?.id
@@ -64,9 +56,20 @@ fun episodeProgress(episode: Episode): EpisodeProgress? {
     )
 }
 
-/** Judul dipakai bila mode Tampilan = Judul dan episode memang punya judul. */
-fun showsEpisodeTitle(episode: Episode, display: EpisodeDisplay): Boolean =
-    display == EpisodeDisplay.TITLE && !episode.title.isNullOrBlank()
+/**
+ * Apakah judul tiap episode berbeda-beda. Bila semua judul yang terisi sama (atau semuanya kosong), judul
+ * tidak berguna sebagai pembeda dan daftar cukup menampilkan "Episode N". Dihitung dari daftar LENGKAP, bukan
+ * yang tersaring, supaya tampilan tidak berubah hanya karena filter.
+ */
+fun episodeTitlesVary(episodes: List<Episode>): Boolean =
+    episodes.mapNotNull { it.title?.trim()?.takeIf { title -> title.isNotEmpty() } }.distinct().size > 1
+
+/**
+ * Judul sendiri dipakai bila mode Tampilan = Judul, judul antar-episode memang berbeda ([titlesVary]),
+ * dan episode ini punya judul. Selain itu yang tampil "Episode N".
+ */
+fun showsEpisodeTitle(episode: Episode, display: EpisodeDisplay, titlesVary: Boolean): Boolean =
+    display == EpisodeDisplay.TITLE && titlesVary && !episode.title.isNullOrBlank()
 
 /**
  * Gambar kecil hanya untuk episode OFFLINE (punya berkas video lokal) dan bila opsi Tampilan menyalakannya.

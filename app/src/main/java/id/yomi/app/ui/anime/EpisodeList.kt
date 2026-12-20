@@ -36,6 +36,7 @@ fun LazyListScope.episodeItems(state: AnimeUiState, actions: AnimeActions) {
                     options = state.options,
                     isSelected = episode.id in state.selected,
                     isCurrent = episode.id == currentId,
+                    titlesVary = state.episodeTitlesVary,
                     selectionActive = selectionActive,
                     actions = actions,
                 )
@@ -50,6 +51,7 @@ private fun EpisodeListItem(
     options: EpisodeListOptions,
     isSelected: Boolean,
     isCurrent: Boolean,
+    titlesVary: Boolean,
     selectionActive: Boolean,
     actions: AnimeActions,
 ) {
@@ -64,6 +66,7 @@ private fun EpisodeListItem(
             options = options,
             isSelected = isSelected,
             isCurrent = isCurrent,
+            titlesVary = titlesVary,
             // Saat mode pilih aktif, ketuk berarti memilih; selain itu membuka episode.
             onClick = {
                 if (selectionActive) actions.onToggleSelect(episode.id) else actions.onEpisode(episode.id)

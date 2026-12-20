@@ -47,8 +47,8 @@ private val ThumbnailWidth = 96.dp
 private const val WATCHED_ALPHA = 0.6f
 
 /**
- * Satu baris episode di lembar bawah. Judul di baris pertama, lalu "#nomor • tanggal". Episode yang
- * sudah ditonton tampil redup; episode yang akan dilanjutkan ([isCurrent]) diberi tanda putar dan judul
+ * Satu baris episode di lembar bawah: judul (atau "Episode N"), waktu unggah, dan progres bila sudah
+ * ditonton sebagian. Ringkasan tidak ditampilkan. Episode yang sudah ditonton tampil redup; episode yang akan dilanjutkan ([isCurrent]) diberi tanda putar dan judul
  * tebal; yang sedang dipilih diberi warna. Gambar kecil hanya tampil untuk episode offline.
  * Ketuk membuka (atau memilih bila mode pilih aktif), tekan lama memilih. Latar baris sengaja opaque
  * dan sewarna lembar supaya latar geser di belakangnya tidak tembus.
@@ -60,6 +60,7 @@ fun EpisodeRow(
     options: EpisodeListOptions,
     isSelected: Boolean,
     isCurrent: Boolean,
+    titlesVary: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDownloadAction: (EpisodeDownloadAction) -> Unit,
@@ -108,15 +109,15 @@ fun EpisodeRow(
                 .alpha(contentAlpha),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            EpisodeTexts(episode = episode, options = options, isCurrent = isCurrent)
+            EpisodeTexts(episode = episode, options = options, isCurrent = isCurrent, titlesVary = titlesVary)
         }
         EpisodeDownloadIndicator(episode = episode, onAction = onDownloadAction)
     }
 }
 
 @Composable
-private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions, isCurrent: Boolean) {
-    val showTitle = showsEpisodeTitle(episode, options.displayMode)
+private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions, isCurrent: Boolean, titlesVary: Boolean) {
+    val showTitle = showsEpisodeTitle(episode, options.displayMode, titlesVary)
     val title = if (showTitle) {
         episode.title.orEmpty()
     } else {
@@ -151,22 +152,12 @@ private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions, isCurren
             overflow = TextOverflow.Ellipsis,
         )
     }
-    val subtitle = episodeSubtitle(episode, showsTitle = showTitle)
-    if (subtitle != null) {
+    val dateLabel = episodeDateLabel(episode)
+    if (dateLabel != null) {
         Text(
-            text = subtitle,
+            text = dateLabel,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    val summary = episode.summary
-    if (options.showSummary && !summary.isNullOrBlank()) {
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
     val progress = episodeProgress(episode)
@@ -220,6 +211,7 @@ private fun EpisodeRowPreview() {
                 options = EpisodeListOptions(),
                 isSelected = false,
                 isCurrent = false,
+                titlesVary = true,
                 onClick = {},
                 onLongClick = {},
                 onDownloadAction = {},
@@ -229,6 +221,7 @@ private fun EpisodeRowPreview() {
                 options = EpisodeListOptions(),
                 isSelected = false,
                 isCurrent = true,
+                titlesVary = true,
                 onClick = {},
                 onLongClick = {},
                 onDownloadAction = {},
@@ -238,6 +231,7 @@ private fun EpisodeRowPreview() {
                 options = EpisodeListOptions(showThumbnail = false, showSummary = false),
                 isSelected = true,
                 isCurrent = false,
+                titlesVary = true,
                 onClick = {},
                 onLongClick = {},
                 onDownloadAction = {},

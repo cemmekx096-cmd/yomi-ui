@@ -19,6 +19,8 @@ data class AnimeUiState(
     val episodes: List<Episode> = emptyList(),
     /** Jumlah SELURUH episode, tidak terpengaruh filter. Dipakai kolom info dan judul daftar episode. */
     val totalEpisodeCount: Int = 0,
+    /** Apakah judul tiap episode berbeda-beda (dihitung dari daftar lengkap). Bila tidak, daftar cukup menampilkan "Episode N". */
+    val episodeTitlesVary: Boolean = false,
     val options: EpisodeListOptions = EpisodeListOptions(),
     /** Mode pilih di daftar episode. Tidak kosong = mode pilih aktif. */
     val selected: Set<EpisodeId> = emptySet(),

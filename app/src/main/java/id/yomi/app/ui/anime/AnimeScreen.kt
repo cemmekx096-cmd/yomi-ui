@@ -35,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -98,6 +99,7 @@ fun AnimeScreen(
 ) {
     var coverOpen by remember { mutableStateOf(false) }
     var genreChoice by remember { mutableStateOf<String?>(null) }
+    var optionsOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scaffoldState = rememberBottomSheetScaffoldState()
     val sheetState = scaffoldState.bottomSheetState
@@ -174,6 +176,8 @@ fun AnimeScreen(
                     AnimeTopBar(
                         title = if (barAlpha > TITLE_VISIBLE_ALPHA) series?.title else null,
                         backgroundAlpha = barAlpha,
+                        filterActive = hasActiveEpisodeFilters(state.options),
+                        onFilter = { optionsOpen = true },
                         actions = actions,
                     )
                 }
@@ -198,6 +202,15 @@ fun AnimeScreen(
             title = series.title,
             onClose = { coverOpen = false },
             onSave = actions::onSaveCover,
+        )
+    }
+
+    if (optionsOpen && series != null) {
+        EpisodeOptionsSheet(
+            options = state.options,
+            onOptionsChange = actions::onOptions,
+            onSaveAsDefault = actions::onSaveOptionsAsDefault,
+            onDismiss = { optionsOpen = false },
         )
     }
 
@@ -314,6 +327,8 @@ private fun AnimeBody(
 private fun AnimeTopBar(
     title: String?,
     backgroundAlpha: Float,
+    filterActive: Boolean,
+    onFilter: () -> Unit,
     actions: AnimeActions,
     modifier: Modifier = Modifier,
 ) {
@@ -341,8 +356,15 @@ private fun AnimeTopBar(
         IconButton(onClick = actions::onOpenDownloadDialog) {
             Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.anime_download))
         }
-        IconButton(onClick = actions::onOpenFilter) {
-            Icon(Icons.Filled.FilterList, contentDescription = stringResource(R.string.anime_filter))
+        IconButton(onClick = onFilter) {
+            // Berwarna utama bila ada filter atau urutan yang diubah, supaya terlihat tanpa membuka lembar.
+            Icon(
+                imageVector = Icons.Filled.FilterList,
+                contentDescription = stringResource(
+                    if (filterActive) R.string.anime_filter_active else R.string.anime_filter,
+                ),
+                tint = if (filterActive) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {

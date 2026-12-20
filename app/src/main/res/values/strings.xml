@@ -330,4 +330,25 @@
     <string name="anime_mode_bookmarks">Hanya episode yang ditandai</string>
     <string name="anime_resume_from_start">Mulai dari awal</string>
     <string name="anime_resume_more">Pilihan lainnya</string>
+    <string name="anime_default_options_notice">Menyimpan sebagai default diurus engine (butuh field baru di pengaturan), belum ada di APK UI.</string>
+    <string name="anime_filter_active">Filter episode (aktif)</string>
+    <string name="anime_options_tab_filter">Filter</string>
+    <string name="anime_options_tab_sort">Urutkan</string>
+    <string name="anime_options_tab_display">Tampilan</string>
+    <string name="anime_options_menu">Menu opsi</string>
+    <string name="anime_options_make_default">Jadikan default</string>
+    <string name="anime_filter_downloaded">Terunduh</string>
+    <string name="anime_filter_unwatched">Belum ditonton</string>
+    <string name="anime_filter_bookmarked">Ditandai</string>
+    <string name="anime_sort_source">Urutan sumber</string>
+    <string name="anime_sort_number">Nomor episode</string>
+    <string name="anime_sort_date">Tanggal unggah</string>
+    <string name="anime_sort_alpha">Abjad</string>
+    <string name="anime_sort_ascending">Naik</string>
+    <string name="anime_sort_descending">Turun</string>
+    <string name="anime_display_title">Judul</string>
+    <string name="anime_display_title_hint">Bila semua judul sama, cukup tampil Episode N</string>
+    <string name="anime_display_number">Nomor episode</string>
+    <string name="anime_display_thumbnail">Gambar kecil</string>
+    <string name="anime_display_thumbnail_hint">Hanya untuk episode yang sudah diunduh</string>
 </resources>

@@ -1,14 +1,22 @@
 // path: app/src/main/java/id/yomi/app/ui/anime/AnimeHost.kt
 package id.yomi.app.ui.anime
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.yomi.app.R
 import id.yomi.app.contract.Episode
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.EpisodeListOptions
@@ -50,7 +58,7 @@ class AnimeViewModel(
     private val selection = MutableStateFlow<Set<EpisodeId>>(emptySet())
 
     /** Hal yang dihitung dari daftar episode LENGKAP (tanpa filter). */
-    private data class Overall(val totalEpisodes: Int, val resume: ResumeTarget?)
+    private data class Overall(val totalEpisodes: Int, val resume: ResumeTarget?, val titlesVary: Boolean)
 
     private data class Content(
         val series: Series?,
@@ -66,7 +74,9 @@ class AnimeViewModel(
     // Jumlah episode dan tombol play dihitung dari daftar lengkap, supaya "Episode 16" dan "Lanjut"
     // tidak berubah hanya karena pengguna memasang filter.
     private val overall: Flow<Overall> = services.library.observeEpisodes(seriesId)
-        .map { all -> Overall(totalEpisodes = all.size, resume = loadResume()) }
+        .map { all ->
+            Overall(totalEpisodes = all.size, resume = loadResume(), titlesVary = episodeTitlesVary(all))
+        }
 
     private val content: Flow<Content> = combine(
         services.library.observeSeries(seriesId),
@@ -82,6 +92,7 @@ class AnimeViewModel(
             series = data.series,
             episodes = data.episodes,
             totalEpisodeCount = data.overall.totalEpisodes,
+            episodeTitlesVary = data.overall.titlesVary,
             options = data.options,
             // Pilihan yang episodenya tidak lagi tampil (tersaring) dibuang otomatis.
             selected = visibleSelection(chosen, data.episodes),
@@ -265,6 +276,7 @@ fun AnimeHost(
         factory = AnimeViewModelFactory(services, seriesId),
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var defaultsNotice by remember { mutableStateOf(false) }
 
     AnimeScreen(
         state = state,
@@ -292,6 +304,11 @@ fun AnimeHost(
 
             override fun onOptions(options: EpisodeListOptions) = viewModel.setOptions(options)
 
+            // TODO(core): simpan pilihan ini sebagai default semua anime; butuh field baru di AppSettings.
+            override fun onSaveOptionsAsDefault() {
+                defaultsNotice = true
+            }
+
             // ---- Daftar episode (H1-B2) ----
             override fun onEpisode(id: EpisodeId) = navigation.play(id)
             override fun onSwipeBookmark(id: EpisodeId) = viewModel.toggleBookmark(id)
@@ -318,4 +335,15 @@ fun AnimeHost(
         },
         modifier = modifier,
     )
+
+    if (defaultsNotice) {
+        AlertDialog(
+            onDismissRequest = { defaultsNotice = false },
+            title = { Text(stringResource(R.string.notice_title)) },
+            text = { Text(stringResource(R.string.anime_default_options_notice)) },
+            confirmButton = {
+                TextButton(onClick = { defaultsNotice = false }) { Text(stringResource(R.string.dialog_ok)) }
+            },
+        )
+    }
 }

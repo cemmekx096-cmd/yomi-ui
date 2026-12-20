@@ -86,11 +86,27 @@ class EpisodeLogicTest {
     }
 
     @Test
-    fun showsEpisodeTitle_menurut_mode_dan_isi_judul() {
-        assertTrue(showsEpisodeTitle(episode(title = "Judul"), EpisodeDisplay.TITLE))
-        assertFalse(showsEpisodeTitle(episode(title = "Judul"), EpisodeDisplay.NUMBER))
-        assertFalse(showsEpisodeTitle(episode(title = null), EpisodeDisplay.TITLE))
-        assertFalse(showsEpisodeTitle(episode(title = "  "), EpisodeDisplay.TITLE))
+    fun showsEpisodeTitle_menurut_mode_variasi_dan_isi_judul() {
+        assertTrue(showsEpisodeTitle(episode(title = "Judul"), EpisodeDisplay.TITLE, titlesVary = true))
+        assertFalse(showsEpisodeTitle(episode(title = "Judul"), EpisodeDisplay.TITLE, titlesVary = false))
+        assertFalse(showsEpisodeTitle(episode(title = "Judul"), EpisodeDisplay.NUMBER, titlesVary = true))
+        assertFalse(showsEpisodeTitle(episode(title = null), EpisodeDisplay.TITLE, titlesVary = true))
+        assertFalse(showsEpisodeTitle(episode(title = "  "), EpisodeDisplay.TITLE, titlesVary = true))
+    }
+
+    @Test
+    fun episodeTitlesVary_semua_sama_atau_kosong_berarti_tidak_beragam() {
+        assertFalse(episodeTitlesVary(emptyList()))
+        assertFalse(episodeTitlesVary(listOf(episode("a", title = null), episode("b", title = "  "))))
+        assertFalse(episodeTitlesVary(listOf(episode("a", title = "Perfect Crown"), episode("b", title = "Perfect Crown"))))
+        assertFalse(episodeTitlesVary(listOf(episode("a", title = "Satu"))))
+    }
+
+    @Test
+    fun episodeTitlesVary_beda_antar_episode_berarti_beragam() {
+        assertTrue(episodeTitlesVary(listOf(episode("a", title = "Awal"), episode("b", title = "Akhir"))))
+        assertTrue(episodeTitlesVary(listOf(episode("a", title = "Awal"), episode("b", title = null), episode("c", title = "Akhir"))))
+        assertFalse(episodeTitlesVary(listOf(episode("a", title = " Sama "), episode("b", title = "Sama"))))
     }
 
     private val utc: TimeZone = TimeZone.getTimeZone("UTC")
@@ -103,13 +119,10 @@ class EpisodeLogicTest {
     }
 
     @Test
-    fun episodeSubtitle_semua_kombinasi() {
+    fun episodeDateLabel_hanya_tanggal_atau_null() {
         val dated = episode(number = 159f, uploadedAt = 1794268800000L)
-        val undated = episode(number = 5f)
-        assertEquals("#159 • 10 Nov 2026", episodeSubtitle(dated, showsTitle = true, zone = utc))
-        assertEquals("10 Nov 2026", episodeSubtitle(dated, showsTitle = false, zone = utc))
-        assertEquals("#5", episodeSubtitle(undated, showsTitle = true, zone = utc))
-        assertNull(episodeSubtitle(undated, showsTitle = false, zone = utc))
+        assertEquals("10 Nov 2026", episodeDateLabel(dated, utc))
+        assertNull(episodeDateLabel(episode(number = 5f), utc))
     }
 
     @Test
