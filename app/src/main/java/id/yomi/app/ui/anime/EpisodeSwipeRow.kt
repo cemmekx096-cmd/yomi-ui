@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -36,6 +38,7 @@ private data class SwipeVisual(val color: Color, val contentColor: Color, val al
  * Geser kanan = tandai (bookmark), geser kiri = tandai ditonton. Keadaan di-hoist: setelah aksi
  * dipanggil, baris selalu kembali ke tempatnya dan tampilan baru datang dari data. Dimatikan saat
  * mode pilih. Tiap aksi juga tersedia sebagai aksi aksesibilitas bagi pengguna pembaca layar.
+ * Setiap geser yang berhasil memberi getaran singkat sebagai tanda.
  */
 @Composable
 fun EpisodeSwipeRow(
@@ -48,11 +51,18 @@ fun EpisodeSwipeRow(
 ) {
     val currentOnBookmark by rememberUpdatedState(onBookmark)
     val currentOnWatched by rememberUpdatedState(onWatched)
+    val haptic = LocalHapticFeedback.current
     val swipeState = rememberSwipeToDismissBoxState(
         confirmValueChange = { target ->
             when (target) {
-                SwipeToDismissBoxValue.StartToEnd -> currentOnBookmark()
-                SwipeToDismissBoxValue.EndToStart -> currentOnWatched()
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    currentOnBookmark()
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    currentOnWatched()
+                }
                 SwipeToDismissBoxValue.Settled -> Unit
             }
             // false = baris kembali ke posisi awal; perubahan tampil lewat data baru.
@@ -113,8 +123,8 @@ private fun SwipeBackground(direction: SwipeToDismissBoxValue, episode: Episode)
             icon = if (episode.isWatched) Icons.Filled.RemoveDone else Icons.Filled.DoneAll,
         )
         SwipeToDismissBoxValue.Settled -> SwipeVisual(
-            color = scheme.background,
-            contentColor = scheme.onBackground,
+            color = scheme.surfaceContainer,
+            contentColor = scheme.onSurface,
             alignment = Alignment.Center,
             icon = null,
         )

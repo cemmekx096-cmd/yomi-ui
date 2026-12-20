@@ -5,7 +5,9 @@ import id.yomi.app.contract.Episode
 import id.yomi.app.contract.EpisodeDisplay
 import id.yomi.app.contract.EpisodeDownloadState
 import id.yomi.app.contract.EpisodeId
+import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 /** Nomor episode tanpa ".0" bila bulat: 5.0 jadi "5", 5.5 tetap "5.5". */
 fun formatEpisodeNumber(number: Float): String =
@@ -24,6 +26,31 @@ fun formatClock(millis: Long): String {
     }
 }
 
+private val MonthNames = arrayOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+
+/** Tanggal unggah ringkas berbahasa Indonesia, mis. "10 Nov 2026". Nama bulan ditulis sendiri agar sama di semua perangkat. */
+fun formatEpisodeDate(millis: Long, zone: TimeZone = TimeZone.getDefault()): String {
+    val calendar = Calendar.getInstance(zone).apply { timeInMillis = millis }
+    val day = calendar.get(Calendar.DAY_OF_MONTH)
+    val month = MonthNames[calendar.get(Calendar.MONTH)]
+    return "$day $month ${calendar.get(Calendar.YEAR)}"
+}
+
+/**
+ * Baris kedua di bawah judul episode: "#159 • 10 Nov 2026". Bagian "#N" hanya dipakai bila judul sendiri yang
+ * tampil (kalau tidak, nomor sudah ada di judul "Episode N"). Null bila tidak ada yang bisa ditampilkan.
+ */
+fun episodeSubtitle(episode: Episode, showsTitle: Boolean, zone: TimeZone = TimeZone.getDefault()): String? {
+    val parts = buildList {
+        if (showsTitle) add("#" + formatEpisodeNumber(episode.number))
+        episode.uploadedAtMillis?.let { add(formatEpisodeDate(it, zone)) }
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" • ")
+}
+
+/** Episode bernomor terkecil di daftar yang tampil; dipakai menu "Mulai dari awal". */
+fun firstEpisodeId(episodes: List<Episode>): EpisodeId? = episodes.minByOrNull { it.number }?.id
+
 /** Posisi tonton dan (bila diketahui) durasi total, sudah diformat untuk label "Progres". */
 data class EpisodeProgress(val position: String, val duration: String?)
 
@@ -40,6 +67,13 @@ fun episodeProgress(episode: Episode): EpisodeProgress? {
 /** Judul dipakai bila mode Tampilan = Judul dan episode memang punya judul. */
 fun showsEpisodeTitle(episode: Episode, display: EpisodeDisplay): Boolean =
     display == EpisodeDisplay.TITLE && !episode.title.isNullOrBlank()
+
+/**
+ * Gambar kecil hanya untuk episode OFFLINE (punya berkas video lokal) dan bila opsi Tampilan menyalakannya.
+ * Episode online tidak diberi gambar sama sekali, supaya tidak memenuhi cache.
+ */
+fun showsEpisodeThumbnail(episode: Episode, showThumbnailOption: Boolean): Boolean =
+    showThumbnailOption && episode.localUri != null
 
 /** Bentuk ikon unduh di ujung kanan baris episode. */
 enum class DownloadIndicator { START, SPINNER, RING, RING_PAUSED, DONE, FAILED }

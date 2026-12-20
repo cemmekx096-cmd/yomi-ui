@@ -12,6 +12,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.TimeZone
 
 class EpisodeLogicTest {
 
@@ -25,12 +26,14 @@ class EpisodeLogicTest {
         duration: Long? = 3_614_000L,
         state: EpisodeDownloadState = EpisodeDownloadState.NONE,
         percent: Int = 0,
+        localUri: String? = null,
+        uploadedAt: Long? = null,
     ) = Episode(
         id = EpisodeId(id),
         seriesId = SeriesId("s"),
         number = number,
         title = title,
-        uploadedAtMillis = null,
+        uploadedAtMillis = uploadedAt,
         summary = null,
         thumbnailUrl = null,
         isWatched = watched,
@@ -39,7 +42,7 @@ class EpisodeLogicTest {
         durationMs = duration,
         downloadState = state,
         downloadPercent = percent,
-        localUri = null,
+        localUri = localUri,
     )
 
     @Test
@@ -88,6 +91,41 @@ class EpisodeLogicTest {
         assertFalse(showsEpisodeTitle(episode(title = "Judul"), EpisodeDisplay.NUMBER))
         assertFalse(showsEpisodeTitle(episode(title = null), EpisodeDisplay.TITLE))
         assertFalse(showsEpisodeTitle(episode(title = "  "), EpisodeDisplay.TITLE))
+    }
+
+    private val utc: TimeZone = TimeZone.getTimeZone("UTC")
+
+    @Test
+    fun formatEpisodeDate_ringkas_berbahasa_indonesia() {
+        assertEquals("10 Nov 2026", formatEpisodeDate(1794268800000L, utc))
+        assertEquals("5 Jan 2026", formatEpisodeDate(1767571200000L, utc))
+        assertEquals("1 Agu 2026", formatEpisodeDate(1785542400000L, utc))
+    }
+
+    @Test
+    fun episodeSubtitle_semua_kombinasi() {
+        val dated = episode(number = 159f, uploadedAt = 1794268800000L)
+        val undated = episode(number = 5f)
+        assertEquals("#159 • 10 Nov 2026", episodeSubtitle(dated, showsTitle = true, zone = utc))
+        assertEquals("10 Nov 2026", episodeSubtitle(dated, showsTitle = false, zone = utc))
+        assertEquals("#5", episodeSubtitle(undated, showsTitle = true, zone = utc))
+        assertNull(episodeSubtitle(undated, showsTitle = false, zone = utc))
+    }
+
+    @Test
+    fun firstEpisodeId_nomor_terkecil() {
+        val episodes = listOf(episode("c", number = 3f), episode("a", number = 1f), episode("b", number = 2f))
+        assertEquals(EpisodeId("a"), firstEpisodeId(episodes))
+        assertNull(firstEpisodeId(emptyList()))
+    }
+
+    @Test
+    fun showsEpisodeThumbnail_hanya_untuk_episode_offline() {
+        val offline = episode(state = EpisodeDownloadState.COMPLETED, localUri = "file:///x/E1.mp4")
+        val online = episode(localUri = null)
+        assertTrue(showsEpisodeThumbnail(offline, showThumbnailOption = true))
+        assertFalse(showsEpisodeThumbnail(offline, showThumbnailOption = false))
+        assertFalse(showsEpisodeThumbnail(online, showThumbnailOption = true))
     }
 
     @Test

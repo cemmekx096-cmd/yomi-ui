@@ -323,4 +323,11 @@
     <string name="anime_action_mark_previous">Tandai semua sebelumnya sebagai ditonton</string>
     <string name="anime_action_mark_following">Tandai semua sesudahnya sebagai ditonton</string>
     <string name="anime_action_download">Unduh yang dipilih</string>
+    <string name="anime_episodes_expand">Buka daftar episode</string>
+    <string name="anime_episodes_collapse">Tutup daftar episode</string>
+    <string name="anime_episode_current">Episode yang akan dilanjutkan</string>
+    <string name="anime_mode_list">Semua episode</string>
+    <string name="anime_mode_bookmarks">Hanya episode yang ditandai</string>
+    <string name="anime_resume_from_start">Mulai dari awal</string>
+    <string name="anime_resume_more">Pilihan lainnya</string>
 </resources>

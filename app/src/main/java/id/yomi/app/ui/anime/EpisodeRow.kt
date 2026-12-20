@@ -5,18 +5,17 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,15 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import id.yomi.app.R
 import id.yomi.app.contract.DisplaySettings
 import id.yomi.app.contract.Episode
@@ -42,15 +40,18 @@ import id.yomi.app.contract.EpisodeDownloadState
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.EpisodeListOptions
 import id.yomi.app.contract.SeriesId
+import id.yomi.app.ui.component.VideoFrameImage
 import id.yomi.app.ui.theme.YomiTheme
 
 private val ThumbnailWidth = 96.dp
 private const val WATCHED_ALPHA = 0.6f
 
 /**
- * Satu baris episode. Episode yang sudah ditonton tampil redup; yang sedang dipilih diberi warna.
+ * Satu baris episode di lembar bawah. Judul di baris pertama, lalu "#nomor • tanggal". Episode yang
+ * sudah ditonton tampil redup; episode yang akan dilanjutkan ([isCurrent]) diberi tanda putar dan judul
+ * tebal; yang sedang dipilih diberi warna. Gambar kecil hanya tampil untuk episode offline.
  * Ketuk membuka (atau memilih bila mode pilih aktif), tekan lama memilih. Latar baris sengaja opaque
- * supaya latar geser di belakangnya tidak tembus.
+ * dan sewarna lembar supaya latar geser di belakangnya tidak tembus.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -58,6 +59,7 @@ fun EpisodeRow(
     episode: Episode,
     options: EpisodeListOptions,
     isSelected: Boolean,
+    isCurrent: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDownloadAction: (EpisodeDownloadAction) -> Unit,
@@ -68,7 +70,7 @@ fun EpisodeRow(
     val rowColor = if (isSelected) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
-        MaterialTheme.colorScheme.background
+        MaterialTheme.colorScheme.surfaceContainer
     }
 
     Row(
@@ -83,12 +85,22 @@ fun EpisodeRow(
                 },
             )
             .semantics { selected = isSelected }
-            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (options.showThumbnail) {
-            Thumbnail(url = episode.thumbnailUrl, modifier = Modifier.alpha(contentAlpha))
+        // Gambar hanya untuk episode offline (satu frame dari berkas video lokal). Episode online tidak
+        // diberi gambar sama sekali, supaya tidak memenuhi cache dengan gambar dari internet.
+        val videoUri = episode.localUri
+        if (videoUri != null && showsEpisodeThumbnail(episode, options.showThumbnail)) {
+            VideoFrameImage(
+                videoUri = videoUri,
+                modifier = Modifier
+                    .width(ThumbnailWidth)
+                    .aspectRatio(16f / 9f)
+                    .clip(MaterialTheme.shapes.small)
+                    .alpha(contentAlpha),
+            )
         }
         Column(
             modifier = Modifier
@@ -96,18 +108,31 @@ fun EpisodeRow(
                 .alpha(contentAlpha),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            EpisodeTexts(episode = episode, options = options)
+            EpisodeTexts(episode = episode, options = options, isCurrent = isCurrent)
         }
         EpisodeDownloadIndicator(episode = episode, onAction = onDownloadAction)
     }
 }
 
 @Composable
-private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions) {
-    val numberLabel = stringResource(R.string.anime_episode_number, formatEpisodeNumber(episode.number))
+private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions, isCurrent: Boolean) {
     val showTitle = showsEpisodeTitle(episode, options.displayMode)
+    val title = if (showTitle) {
+        episode.title.orEmpty()
+    } else {
+        stringResource(R.string.anime_episode_number, formatEpisodeNumber(episode.number))
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
+        if (isCurrent) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.anime_episode_current),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
         if (episode.isBookmarked) {
             Icon(
                 imageVector = Icons.Filled.Bookmark,
@@ -118,16 +143,18 @@ private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions) {
             Spacer(modifier = Modifier.width(4.dp))
         }
         Text(
-            text = if (showTitle) episode.title.orEmpty() else numberLabel,
+            text = title,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = if (isCurrent) FontWeight.Bold else null,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
-    if (showTitle) {
+    val subtitle = episodeSubtitle(episode, showsTitle = showTitle)
+    if (subtitle != null) {
         Text(
-            text = numberLabel,
+            text = subtitle,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -157,26 +184,6 @@ private fun EpisodeTexts(episode: Episode, options: EpisodeListOptions) {
     }
 }
 
-@Composable
-private fun Thumbnail(url: String?, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .width(ThumbnailWidth)
-            .aspectRatio(16f / 9f)
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
 private fun previewEpisode(
     number: Int,
     watched: Boolean = false,
@@ -191,7 +198,7 @@ private fun previewEpisode(
     seriesId = SeriesId("demo:sampel"),
     number = number.toFloat(),
     title = title,
-    uploadedAtMillis = null,
+    uploadedAtMillis = 1_762_732_800_000L - number * 604_800_000L,
     summary = summary,
     thumbnailUrl = null,
     isWatched = watched,
@@ -200,7 +207,7 @@ private fun previewEpisode(
     durationMs = 3_614_000L,
     downloadState = state,
     downloadPercent = percent,
-    localUri = null,
+    localUri = if (state == EpisodeDownloadState.COMPLETED) "file:///fake/download/demo/E$number.mp4" else null,
 )
 
 @Preview(showBackground = true, name = "Baris episode")
@@ -212,6 +219,7 @@ private fun EpisodeRowPreview() {
                 episode = previewEpisode(1, watched = true, state = EpisodeDownloadState.COMPLETED),
                 options = EpisodeListOptions(),
                 isSelected = false,
+                isCurrent = false,
                 onClick = {},
                 onLongClick = {},
                 onDownloadAction = {},
@@ -219,7 +227,8 @@ private fun EpisodeRowPreview() {
             EpisodeRow(
                 episode = previewEpisode(2, bookmarked = true, position = 1_455_000L, state = EpisodeDownloadState.DOWNLOADING, percent = 45),
                 options = EpisodeListOptions(),
-                isSelected = true,
+                isSelected = false,
+                isCurrent = true,
                 onClick = {},
                 onLongClick = {},
                 onDownloadAction = {},
@@ -227,7 +236,8 @@ private fun EpisodeRowPreview() {
             EpisodeRow(
                 episode = previewEpisode(3, title = null, summary = null, state = EpisodeDownloadState.PAUSED, percent = 60),
                 options = EpisodeListOptions(showThumbnail = false, showSummary = false),
-                isSelected = false,
+                isSelected = true,
+                isCurrent = false,
                 onClick = {},
                 onLongClick = {},
                 onDownloadAction = {},

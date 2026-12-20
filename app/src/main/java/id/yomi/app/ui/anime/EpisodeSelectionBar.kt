@@ -94,6 +94,7 @@ fun EpisodeSelectionActionBar(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
     ) {
         Row(
             modifier = Modifier

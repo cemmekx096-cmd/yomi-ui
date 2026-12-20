@@ -2,9 +2,9 @@
 package id.yomi.app.ui.anime
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,30 +18,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.yomi.app.R
 import id.yomi.app.contract.DisplaySettings
@@ -64,23 +70,26 @@ import id.yomi.app.contract.SeriesStatus
 import id.yomi.app.contract.SourceId
 import id.yomi.app.ui.component.EmptyState
 import id.yomi.app.ui.theme.YomiTheme
+import kotlinx.coroutines.launch
 
 private val TopBarHeight = 56.dp
 
 /** Jarak gulir sampai bilah atas berubah dari transparan menjadi solid. */
 private val TopBarFadeDistance = 160.dp
 
-/** Ruang kosong di bawah daftar supaya baris terakhir tidak tertutup tombol Mulai/Lanjut atau bilah aksi. */
-private val BottomClearance = 88.dp
+/** Ruang di bawah daftar episode saat mode pilih, supaya baris terakhir tidak tertutup bilah aksi. */
+private val ActionBarClearance = 80.dp
 private const val TITLE_VISIBLE_ALPHA = 0.95f
 
 /**
- * Halaman anime: bilah atas transparan di atas latar poster (menjadi solid dan menampilkan judul saat
- * tergulir), header, lalu daftar episode. Tombol Mulai/Lanjut/Tonton ulang melayang di kanan bawah dan
- * mengecil menjadi ikon saat digulir. Tekan lama sebuah episode masuk mode pilih: bilah atas dan bilah
- * aksi bawah menggantikan tampilan biasa, dan tombol Kembali keluar dari mode pilih lebih dulu.
- * Stateless; dialog genre dan poster penuh adalah keadaan sementara layar.
+ * Halaman anime: header (poster, info, deskripsi, genre) di latar halaman, dan daftar episode di lembar
+ * bawah yang hanya terlihat sebagai kepala kecil sampai ditarik ke atas. Bilah atas transparan di atas
+ * latar poster, menjadi solid saat halaman tergulir atau lembar dibuka. Tekan lama sebuah episode masuk
+ * mode pilih: bilah atas dan bilah aksi bawah menggantikan tampilan biasa. Tombol Kembali menutup mode
+ * pilih dulu, lalu menutup lembar, baru meninggalkan halaman. Stateless; dialog genre dan poster penuh
+ * adalah keadaan sementara layar.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnimeScreen(
     state: AnimeUiState,
@@ -90,8 +99,11 @@ fun AnimeScreen(
     var coverOpen by remember { mutableStateOf(false) }
     var genreChoice by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    val scaffoldState = rememberBottomSheetScaffoldState()
+    val sheetState = scaffoldState.bottomSheetState
+    val scope = rememberCoroutineScope()
     val fadeDistancePx = with(LocalDensity.current) { TopBarFadeDistance.toPx() }
-    val barAlpha by remember(fadeDistancePx) {
+    val scrollAlpha by remember(fadeDistancePx) {
         derivedStateOf {
             if (listState.firstVisibleItemIndex > 0) {
                 1f
@@ -101,12 +113,18 @@ fun AnimeScreen(
         }
     }
     val series = state.series
-    val resume = state.resume
     val selectionActive = state.selected.isNotEmpty()
     val selection = remember(state.episodes, state.selected) { selectionInfo(state.episodes, state.selected) }
+    val sheetExpanded = sheetState.targetValue == SheetValue.Expanded
+    // Bilah atas solid bila halaman sudah tergulir atau lembar episode terbuka.
+    val barAlpha = if (sheetExpanded) 1f else scrollAlpha
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    // Tombol Kembali sistem menutup mode pilih dulu, baru meninggalkan halaman.
+    // Prioritas tombol Kembali: yang terdaftar paling akhir dijalankan lebih dulu, jadi mode pilih
+    // ditutup sebelum lembar, dan lembar ditutup sebelum meninggalkan halaman.
+    BackHandler(enabled = sheetExpanded && !selectionActive) {
+        scope.launch { sheetState.partialExpand() }
+    }
     BackHandler(enabled = selectionActive) { actions.onClearSelection() }
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -117,34 +135,30 @@ fun AnimeScreen(
                     message = stringResource(R.string.anime_not_found),
                     modifier = Modifier.align(Alignment.Center),
                 )
-                else -> LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = bottomInset + BottomClearance),
-                ) {
-                    item(key = "header") {
-                        AnimeHeader(
-                            series = series,
-                            episodeCount = state.totalEpisodeCount,
-                            onCover = { coverOpen = true },
-                            onToggleFavorite = actions::onToggleFavorite,
-                            onOpenSource = actions::onOpenSource,
-                            onGenre = { genreChoice = it },
-                        )
-                    }
-                    val error = state.error
-                    if (error != null) {
-                        item(key = "error") {
-                            Text(
-                                text = error,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                            )
+                else -> AnimeBody(
+                    series = series,
+                    state = state,
+                    actions = actions,
+                    listState = listState,
+                    scaffoldState = scaffoldState,
+                    sheetExpanded = sheetExpanded,
+                    bottomInset = bottomInset,
+                    onToggleSheet = {
+                        scope.launch {
+                            if (sheetState.targetValue == SheetValue.Expanded) {
+                                sheetState.partialExpand()
+                            } else {
+                                sheetState.expand()
+                            }
                         }
-                    }
-                    episodeItems(state = state, actions = actions)
-                }
+                    },
+                    onModeChange = { bookmarkedOnly ->
+                        actions.onOptions(state.options.copy(filterBookmarked = bookmarkedOnly))
+                        scope.launch { sheetState.expand() }
+                    },
+                    onCover = { coverOpen = true },
+                    onGenre = { genreChoice = it },
+                )
             }
 
             // Bilah atas melayang di atas isi. Indikator muat ulang menempel tepat di bawahnya.
@@ -173,20 +187,6 @@ fun AnimeScreen(
                     info = selection,
                     actions = actions,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
-
-            // Hanya tampil di luar mode pilih dan bila ada episode yang bisa diputar.
-            // Mengecil jadi ikon saat bilah atas sudah solid (daftar tergulir).
-            if (series != null && !selectionActive && resume?.episodeId != null) {
-                ResumeButton(
-                    label = resume.label,
-                    expanded = barAlpha <= TITLE_VISIBLE_ALPHA,
-                    onClick = actions::onResume,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(16.dp),
                 )
             }
         }
@@ -225,29 +225,88 @@ fun AnimeScreen(
     }
 }
 
+/**
+ * Isi halaman: header di latar, daftar episode di lembar bawah. Tinggi lembar dibatasi sampai tepat di
+ * bawah bilah atas, jadi bilah atas tetap bisa diketuk saat lembar terbuka penuh.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ResumeButton(
-    label: ResumeLabel,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun AnimeBody(
+    series: Series,
+    state: AnimeUiState,
+    actions: AnimeActions,
+    listState: LazyListState,
+    scaffoldState: BottomSheetScaffoldState,
+    sheetExpanded: Boolean,
+    bottomInset: Dp,
+    onToggleSheet: () -> Unit,
+    onModeChange: (bookmarkedOnly: Boolean) -> Unit,
+    onCover: () -> Unit,
+    onGenre: (String) -> Unit,
 ) {
-    val text = stringResource(resumeLabelRes(label))
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        expanded = expanded,
-        // Saat mengecil hanya ikon yang terlihat, jadi ikon perlu deskripsi untuk pembaca layar.
-        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = if (expanded) null else text) },
-        text = { Text(text) },
-        modifier = modifier,
-    )
-}
+    val topSpace = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarHeight
+    val selectionActive = state.selected.isNotEmpty()
 
-@StringRes
-private fun resumeLabelRes(label: ResumeLabel): Int = when (label) {
-    ResumeLabel.START -> R.string.anime_resume_start
-    ResumeLabel.CONTINUE -> R.string.anime_resume_continue
-    ResumeLabel.REWATCH -> R.string.anime_resume_rewatch
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val sheetHeight = maxHeight - topSpace
+        BottomSheetScaffold(
+            scaffoldState = scaffoldState,
+            sheetPeekHeight = SheetPeekBase + bottomInset,
+            containerColor = MaterialTheme.colorScheme.background,
+            sheetContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            sheetTonalElevation = 0.dp,
+            sheetShadowElevation = 0.dp,
+            sheetContent = {
+                Column(modifier = Modifier.fillMaxWidth().height(sheetHeight)) {
+                    EpisodeSheetHeader(
+                        bookmarkedOnly = state.options.filterBookmarked,
+                        expanded = sheetExpanded,
+                        resume = state.resume,
+                        firstEpisodeId = firstEpisodeId(state.episodes),
+                        onToggle = onToggleSheet,
+                        onModeChange = onModeChange,
+                        onResume = actions::onResume,
+                        onStartOver = actions::onEpisode,
+                    )
+                    EpisodeSheetList(
+                        state = state,
+                        actions = actions,
+                        bottomPadding = bottomInset + if (selectionActive) ActionBarClearance else 0.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            },
+        ) { innerPadding ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                // innerPadding.bottom = tinggi kepala lembar, supaya isi halaman tidak tertutup.
+                contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
+            ) {
+                item(key = "header") {
+                    AnimeHeader(
+                        series = series,
+                        episodeCount = state.totalEpisodeCount,
+                        onCover = onCover,
+                        onToggleFavorite = actions::onToggleFavorite,
+                        onOpenSource = actions::onOpenSource,
+                        onGenre = onGenre,
+                    )
+                }
+                val error = state.error
+                if (error != null) {
+                    item(key = "error") {
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Bilah atas: transparan di atas poster, lalu solid (dengan judul) setelah tergulir. */
@@ -367,7 +426,7 @@ private fun previewEpisode(
     durationMs = 3_614_000L,
     downloadState = state,
     downloadPercent = percent,
-    localUri = null,
+    localUri = if (state == EpisodeDownloadState.COMPLETED) "file:///fake/download/demo/E$number.mp4" else null,
 )
 
 private fun previewEpisodes() = listOf(
