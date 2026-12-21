@@ -57,6 +57,17 @@ class AnimeViewModel(
     private val options = MutableStateFlow(EpisodeListOptions())
     private val selection = MutableStateFlow<Set<EpisodeId>>(emptySet())
 
+    /** Dialog Unduh dan tawaran Disukai: keadaan sementara yang hanya hidup selama halaman ini. */
+    private data class Overlay(val dialog: DownloadDialogState? = null, val favoriteOffer: Boolean = false)
+
+    private val overlay = MutableStateFlow(Overlay())
+
+    /** Episode yang dituju dialog Unduh (untuk cakupan "yang dipilih"), disimpan saat dialog dibuka. */
+    private var dialogTargets: Set<EpisodeId> = emptySet()
+
+    /** Tawaran Disukai hanya sekali per kunjungan halaman. */
+    private var favoriteOfferShown = false
+
     /** Hal yang dihitung dari daftar episode LENGKAP (tanpa filter). */
     private data class Overall(val totalEpisodes: Int, val resume: ResumeTarget?, val titlesVary: Boolean)
 
@@ -87,7 +98,7 @@ class AnimeViewModel(
         Content(series = series, episodes = list, options = current, overall = whole)
     }
 
-    val uiState: StateFlow<AnimeUiState> = combine(content, refreshing, error, selection) { data, isRefreshing, message, chosen ->
+    val uiState: StateFlow<AnimeUiState> = combine(content, refreshing, error, selection, overlay) { data, isRefreshing, message, chosen, over ->
         AnimeUiState(
             series = data.series,
             episodes = data.episodes,
@@ -97,6 +108,8 @@ class AnimeViewModel(
             // Pilihan yang episodenya tidak lagi tampil (tersaring) dibuang otomatis.
             selected = visibleSelection(chosen, data.episodes),
             resume = data.overall.resume,
+            downloadDialog = over.dialog,
+            favoriteOffer = over.favoriteOffer,
             isRefreshing = isRefreshing,
             error = message,
         )
@@ -191,6 +204,85 @@ class AnimeViewModel(
             }
         }
         clearSelection()
+    }
+
+    // ---- Dialog Unduh ----
+
+    /**
+     * Membuka dialog Unduh dari [entry]: menghitung jumlah tiap cakupan dari daftar lengkap, lalu menanyakan
+     * kualitas, audio, dan format ke DownloadManager lewat satu episode contoh. Dialog tampil lebih dulu
+     * (pilihannya menyusul), dan bila pilihan gagal dimuat unduhan tetap bisa dilanjutkan dengan bawaan.
+     */
+    fun openDownloadDialog(entry: DownloadEntry) {
+        viewModelScope.launch {
+            error.value = null
+            try {
+                val all = services.library.observeEpisodes(seriesId).first()
+                val targets = targetIdsFor(entry, uiState.value.selected)
+                val downloads = services.settings.settings.value.downloads
+                val state = buildDownloadDialogState(
+                    entry = entry,
+                    all = all,
+                    targets = targets,
+                    batchSize = downloads.episodesPerBatch,
+                    defaultFormat = downloads.defaultFormat,
+                    qualityPreference = downloads.defaultQuality,
+                    rootUri = services.storage.rootUri.first(),
+                )
+                dialogTargets = targets
+                overlay.update { it.copy(dialog = state) }
+                val sample = representativeEpisode(state.initialScope, all, targets, state.batchSize)
+                if (sample == null) {
+                    overlay.update { it.copy(dialog = it.dialog?.copy(optionsLoading = false)) }
+                    return@launch
+                }
+                val loaded = try {
+                    services.downloads.options(sample.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                overlay.update { over ->
+                    over.copy(
+                        dialog = over.dialog?.copy(options = loaded, optionsLoading = false, optionsFailed = loaded == null),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error.value = e.message ?: ACTION_ERROR
+            }
+        }
+    }
+
+    fun dismissDownloadDialog() {
+        overlay.update { it.copy(dialog = null) }
+    }
+
+    /** Mengantre unduhan untuk cakupan yang dipilih, lalu (sekali) menawarkan Disukai bila anime belum disukai. */
+    fun confirmDownload(choice: DownloadChoice) {
+        val dialog = overlay.value.dialog ?: return
+        val targets = dialogTargets
+        overlay.update { it.copy(dialog = null) }
+        runAction {
+            val all = services.library.observeEpisodes(seriesId).first()
+            val episodes = episodesForScope(choice.scope, all, targets, dialog.batchSize)
+            if (episodes.isEmpty()) return@runAction
+            services.downloads.enqueue(toDownloadRequests(choice, episodes))
+            if (choice.scope == DownloadScope.SELECTED) selection.value = emptySet()
+            val series = uiState.value.series
+            if (series != null && !series.isFavorite && !favoriteOfferShown) {
+                favoriteOfferShown = true
+                overlay.update { it.copy(favoriteOffer = true) }
+            }
+        }
+    }
+
+    /** Jawaban atas tawaran Disukai: bila diterima, anime ditandai Disukai. */
+    fun handleFavoriteOffer(accepted: Boolean) {
+        overlay.update { it.copy(favoriteOffer = false) }
+        if (accepted) runAction { services.library.setFavorite(seriesId, true) }
     }
 
     // ---- Ikon unduh per episode ----
@@ -292,7 +384,7 @@ fun AnimeHost(
             override fun onGenre(genre: String, inLibrary: Boolean) = navigation.searchGenre(genre, inLibrary)
             override fun onAlternatives() = navigation.alternatives()
             override fun onSaveCover() = navigation.saveCover()
-            override fun onOpenDownloadDialog() = navigation.downloadDialog()
+            override fun onOpenDownloadDialog() = viewModel.openDownloadDialog(DownloadEntry.Library)
             override fun onOpenFilter() = navigation.filter()
             override fun onOpenSettings() = navigation.settings()
 
@@ -322,12 +414,15 @@ fun AnimeHost(
             override fun onMarkPrevious() = viewModel.markAround(before = true)
             override fun onMarkFollowing() = viewModel.markAround(before = false)
 
-            // TODO(H1-B4): dialog Unduh dengan cakupan "yang dipilih" dan "episode ini".
-            override fun onDownloadSelected() = navigation.downloadDialog()
+            override fun onDownloadSelected() = viewModel.openDownloadDialog(DownloadEntry.Selection)
+
+            override fun onConfirmDownload(choice: DownloadChoice) = viewModel.confirmDownload(choice)
+            override fun onDismissDownloadDialog() = viewModel.dismissDownloadDialog()
+            override fun onFavoriteOfferHandled(accepted: Boolean) = viewModel.handleFavoriteOffer(accepted)
 
             override fun onEpisodeDownload(id: EpisodeId, action: EpisodeDownloadAction) {
                 if (action == EpisodeDownloadAction.START) {
-                    navigation.downloadDialog()
+                    viewModel.openDownloadDialog(DownloadEntry.Single(id))
                 } else {
                     viewModel.episodeDownload(id, action)
                 }

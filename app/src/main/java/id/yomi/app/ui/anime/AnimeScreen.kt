@@ -38,11 +38,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +107,19 @@ fun AnimeScreen(
     val scaffoldState = rememberBottomSheetScaffoldState()
     val sheetState = scaffoldState.bottomSheetState
     val scope = rememberCoroutineScope()
+    val offerMessage = stringResource(R.string.anime_favorite_offer_message)
+    val offerAction = stringResource(R.string.anime_favorite_offer_action)
+    // Tawaran Disukai muncul sekali sebagai snackbar di atas lembar episode, setelah unduhan diantre.
+    LaunchedEffect(state.favoriteOffer) {
+        if (state.favoriteOffer) {
+            val result = scaffoldState.snackbarHostState.showSnackbar(
+                message = offerMessage,
+                actionLabel = offerAction,
+                duration = SnackbarDuration.Long,
+            )
+            actions.onFavoriteOfferHandled(result == SnackbarResult.ActionPerformed)
+        }
+    }
     val fadeDistancePx = with(LocalDensity.current) { TopBarFadeDistance.toPx() }
     val scrollAlpha by remember(fadeDistancePx) {
         derivedStateOf {
@@ -211,6 +227,14 @@ fun AnimeScreen(
             onOptionsChange = actions::onOptions,
             onSaveAsDefault = actions::onSaveOptionsAsDefault,
             onDismiss = { optionsOpen = false },
+        )
+    }
+
+    state.downloadDialog?.let { dialog ->
+        DownloadDialog(
+            state = dialog,
+            onConfirm = actions::onConfirmDownload,
+            onDismiss = actions::onDismissDownloadDialog,
         )
     }
 

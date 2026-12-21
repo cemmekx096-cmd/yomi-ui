@@ -6,6 +6,7 @@ import id.yomi.app.contract.Episode
 import id.yomi.app.contract.EpisodeId
 import id.yomi.app.contract.EpisodeListOptions
 import id.yomi.app.contract.FileFormat
+import id.yomi.app.contract.QualityPreference
 import id.yomi.app.contract.ResumeTarget
 import id.yomi.app.contract.Series
 import id.yomi.app.contract.SeriesOrigin
@@ -26,10 +27,10 @@ data class AnimeUiState(
     val selected: Set<EpisodeId> = emptySet(),
     /** Label dan tujuan tombol play melayang. */
     val resume: ResumeTarget? = null,
-    /** Terisi saat dialog Unduh dibuka. */
-    val downloadOptions: DownloadOptions? = null,
-    val episodesPerBatch: Int = 5,
-    val defaultDestinationLabel: String = "",
+    /** Terisi selama dialog Unduh terbuka; null = dialog tertutup. */
+    val downloadDialog: DownloadDialogState? = null,
+    /** True sekali setelah unduhan dimulai pada anime yang belum disukai: tampilkan tawaran "Tambah ke Disukai". */
+    val favoriteOffer: Boolean = false,
     val isRefreshing: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
@@ -41,6 +42,44 @@ data class AnimeUiState(
 
 /** Pilihan cakupan di dialog Unduh. */
 enum class DownloadScope { ALL, NEXT_N, SELECTED }
+
+/** Dari mana dialog Unduh dibuka; menentukan cakupan yang terpilih di awal. */
+sealed interface DownloadEntry {
+    /** Ikon unduh di bilah atas. */
+    data object Library : DownloadEntry
+
+    /** Ikon unduh di bilah aksi mode pilih. */
+    data object Selection : DownloadEntry
+
+    /** Ikon unduh di satu baris episode. */
+    data class Single(val id: EpisodeId) : DownloadEntry
+}
+
+/**
+ * Keadaan dialog Unduh yang sedang terbuka. Jumlah di tiap cakupan hanya menghitung episode yang masih bisa
+ * diunduh (belum terunduh atau antre). [options] null selama dimuat ([optionsLoading]) atau bila gagal
+ * ([optionsFailed]); dalam dua keadaan itu unduhan tetap bisa dilanjutkan dengan kualitas bawaan.
+ */
+data class DownloadDialogState(
+    val initialScope: DownloadScope,
+    val allCount: Int,
+    val nextCount: Int,
+    /** Nomor episode pertama pada cakupan "Per N"; null bila tidak ada. */
+    val nextStartNumber: Float?,
+    /** Episode terpilih yang masih bisa diunduh. */
+    val selectedCount: Int,
+    /** Jumlah episode terpilih seluruhnya; > 0 berarti baris "yang dipilih" ditampilkan. */
+    val selectedTotal: Int,
+    /** N pada "Per N episode" (dari Pengaturan). */
+    val batchSize: Int,
+    val defaultFormat: FileFormat,
+    val qualityPreference: QualityPreference,
+    /** Lokasi penyimpanan di Pengaturan; null = folder Yomi bawaan. */
+    val rootUri: String?,
+    val options: DownloadOptions? = null,
+    val optionsLoading: Boolean = true,
+    val optionsFailed: Boolean = false,
+)
 
 /**
  * Aksi pada ikon unduh di baris episode. START = mulai mengunduh episode yang belum terunduh
@@ -90,11 +129,14 @@ interface AnimeActions {
     fun onDownloadSelected() {}
     fun onEpisodeDownload(id: EpisodeId, action: EpisodeDownloadAction) {}
 
-    // ---- H1-B3 dan H1-B4: sheet filter dan dialog Unduh ----
-    fun onRequestDownloadOptions() {}
-    fun onConfirmDownload(choice: DownloadChoice) {}
+    // ---- H1-B3: sheet filter ----
     fun onOptions(options: EpisodeListOptions) {}
     fun onSaveOptionsAsDefault() {}
+
+    // ---- H1-B4: dialog Unduh dan tawaran Disukai ----
+    fun onConfirmDownload(choice: DownloadChoice) {}
+    fun onDismissDownloadDialog() {}
+    fun onFavoriteOfferHandled(accepted: Boolean) {}
 }
 
 /** Perpindahan keluar dari halaman anime. Diimplementasikan akar UI (bukan urusan ViewModel). */

@@ -351,4 +351,35 @@
     <string name="anime_display_number">Nomor episode</string>
     <string name="anime_display_thumbnail">Gambar kecil</string>
     <string name="anime_display_thumbnail_hint">Hanya untuk episode yang sudah diunduh</string>
+    <string name="anime_dl_dialog_title">Unduh</string>
+    <string name="anime_dl_scope_all">Seluruh anime (%1$d episode)</string>
+    <string name="anime_dl_scope_all_none">Semua episode sudah diunduh</string>
+    <string name="anime_dl_scope_next">Per %1$d episode</string>
+    <string name="anime_dl_scope_next_hint">Mulai dari Episode %1$s, %2$d episode</string>
+    <string name="anime_dl_scope_next_none">Tidak ada episode berikutnya</string>
+    <string name="anime_dl_scope_selected">Episode yang dipilih (%1$d)</string>
+    <string name="anime_dl_scope_selected_none">Yang dipilih sudah diunduh</string>
+    <string name="anime_dl_long_press_hint">Tekan lama sebuah episode di daftar untuk memilih beberapa episode.</string>
+    <string name="anime_dl_section_quality">Kualitas</string>
+    <string name="anime_dl_quality_auto">Otomatis</string>
+    <string name="anime_dl_quality_highest">Tertinggi</string>
+    <string name="anime_dl_section_audio">Audio</string>
+    <string name="anime_dl_audio_hint">Tidak dipilih = audio bawaan</string>
+    <string name="anime_dl_section_format">Format</string>
+    <string name="anime_dl_format_auto">Otomatis</string>
+    <string name="anime_dl_format_mp4">MP4</string>
+    <string name="anime_dl_format_mkv">MKV</string>
+    <string name="anime_dl_format_mkv_hint">Butuh modul ffmpeg di engine</string>
+    <string name="anime_dl_section_destination">Direktori tujuan</string>
+    <string name="anime_dl_dest_default">Folder Yomi bawaan</string>
+    <string name="anime_dl_dest_change">Ubah</string>
+    <string name="anime_dl_start_now">Mulai unduh</string>
+    <string name="anime_dl_start_now_hint">Mati = hanya masuk antrean (dijeda)</string>
+    <string name="anime_dl_confirm">Unduh</string>
+    <string name="anime_dl_confirm_queue">Tambahkan ke antrean</string>
+    <string name="anime_dl_cancel">Batal</string>
+    <string name="anime_dl_options_loading">Memuat pilihan kualitas…</string>
+    <string name="anime_dl_options_failed">Pilihan kualitas gagal dimuat. Unduhan memakai kualitas bawaan.</string>
+    <string name="anime_favorite_offer_message">Unduhan ditambahkan. Simpan anime ini ke Disukai?</string>
+    <string name="anime_favorite_offer_action">Tambah ke Disukai</string>
 </resources>
