@@ -58,7 +58,11 @@ class AnimeViewModel(
     private val selection = MutableStateFlow<Set<EpisodeId>>(emptySet())
 
     /** Dialog Unduh dan tawaran Disukai: keadaan sementara yang hanya hidup selama halaman ini. */
-    private data class Overlay(val dialog: DownloadDialogState? = null, val favoriteOffer: Boolean = false)
+    private data class Overlay(
+        val dialog: DownloadDialogState? = null,
+        val favoriteOffer: Boolean = false,
+        val alternatives: AlternativesState? = null,
+    )
 
     private val overlay = MutableStateFlow(Overlay())
 
@@ -98,23 +102,30 @@ class AnimeViewModel(
         Content(series = series, episodes = list, options = current, overall = whole)
     }
 
-    val uiState: StateFlow<AnimeUiState> = combine(content, refreshing, error, selection, overlay) { data, isRefreshing, message, chosen, over ->
-        AnimeUiState(
-            series = data.series,
-            episodes = data.episodes,
-            totalEpisodeCount = data.overall.totalEpisodes,
-            episodeTitlesVary = data.overall.titlesVary,
-            options = data.options,
-            // Pilihan yang episodenya tidak lagi tampil (tersaring) dibuang otomatis.
-            selected = visibleSelection(chosen, data.episodes),
-            resume = data.overall.resume,
-            downloadDialog = over.dialog,
-            favoriteOffer = over.favoriteOffer,
-            isRefreshing = isRefreshing,
-            error = message,
-        )
-    }
-        .catch { failure -> emit(AnimeUiState(error = failure.message ?: LOAD_ERROR)) }
+    /** Naik setiap kali pengguna menekan "Coba lagi" setelah muat gagal; memulai ulang pengumpulan state. */
+    private val reload = MutableStateFlow(0)
+
+    val uiState: StateFlow<AnimeUiState> = reload
+        .flatMapLatest {
+            combine(content, refreshing, error, selection, overlay) { data, isRefreshing, message, chosen, over ->
+                AnimeUiState(
+                    series = data.series,
+                    episodes = data.episodes,
+                    totalEpisodeCount = data.overall.totalEpisodes,
+                    episodeTitlesVary = data.overall.titlesVary,
+                    options = data.options,
+                    // Pilihan yang episodenya tidak lagi tampil (tersaring) dibuang otomatis.
+                    selected = visibleSelection(chosen, data.episodes),
+                    resume = data.overall.resume,
+                    downloadDialog = over.dialog,
+                    favoriteOffer = over.favoriteOffer,
+                    alternatives = over.alternatives,
+                    isRefreshing = isRefreshing,
+                    error = message,
+                )
+            }
+                .catch { failure -> emit(AnimeUiState(error = failure.message ?: LOAD_ERROR)) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AnimeUiState(isLoading = true))
 
     /** Mengambil ulang detail dan daftar episode dari sumber. Diabaikan bila masih berjalan. */
@@ -285,6 +296,35 @@ class AnimeViewModel(
         if (accepted) runAction { services.library.setFavorite(seriesId, true) }
     }
 
+    // ---- Alternatif dan muat ulang ----
+
+    /** Membuka lembar Alternatif lalu mencari judul yang sama di sumber lain. */
+    fun openAlternatives() {
+        overlay.update { it.copy(alternatives = AlternativesState.Loading) }
+        viewModelScope.launch {
+            val result: AlternativesState = try {
+                val summaries = services.sources.alternatives(seriesId)
+                val names = services.sources.sources().associate { it.id to it.name }
+                AlternativesState.Loaded(toAlternativeItems(summaries, names, seriesId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AlternativesState.Failed(e.message ?: ALTERNATIVES_ERROR)
+            }
+            // Bila lembar sudah ditutup selagi mencari, hasilnya dibuang.
+            overlay.update { over -> if (over.alternatives == null) over else over.copy(alternatives = result) }
+        }
+    }
+
+    fun dismissAlternatives() {
+        overlay.update { it.copy(alternatives = null) }
+    }
+
+    /** Memuat ulang halaman setelah gagal memuat. */
+    fun retryLoad() {
+        reload.update { it + 1 }
+    }
+
     // ---- Ikon unduh per episode ----
 
     /**
@@ -341,6 +381,7 @@ class AnimeViewModel(
         const val LOAD_ERROR = "Gagal memuat halaman anime"
         const val REFRESH_ERROR = "Gagal memperbarui anime"
         const val ACTION_ERROR = "Aksi gagal dijalankan"
+        const val ALTERNATIVES_ERROR = "Gagal mencari alternatif"
     }
 }
 
@@ -369,6 +410,7 @@ fun AnimeHost(
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var defaultsNotice by remember { mutableStateOf(false) }
+    var alternativeNotice by remember { mutableStateOf(false) }
 
     AnimeScreen(
         state = state,
@@ -382,7 +424,15 @@ fun AnimeHost(
             }
 
             override fun onGenre(genre: String, inLibrary: Boolean) = navigation.searchGenre(genre, inLibrary)
-            override fun onAlternatives() = navigation.alternatives()
+            override fun onAlternatives() = viewModel.openAlternatives()
+            override fun onDismissAlternatives() = viewModel.dismissAlternatives()
+            override fun onRetryLoad() = viewModel.retryLoad()
+
+            override fun onAlternative(id: SeriesId) {
+                viewModel.dismissAlternatives()
+                if (!navigation.openSeries(id)) alternativeNotice = true
+            }
+
             override fun onSaveCover() = navigation.saveCover()
             override fun onOpenDownloadDialog() = viewModel.openDownloadDialog(DownloadEntry.Library)
             override fun onOpenFilter() = navigation.filter()
@@ -430,6 +480,17 @@ fun AnimeHost(
         },
         modifier = modifier,
     )
+
+    if (alternativeNotice) {
+        AlertDialog(
+            onDismissRequest = { alternativeNotice = false },
+            title = { Text(stringResource(R.string.notice_title)) },
+            text = { Text(stringResource(R.string.anime_alternative_notice)) },
+            confirmButton = {
+                TextButton(onClick = { alternativeNotice = false }) { Text(stringResource(R.string.dialog_ok)) }
+            },
+        )
+    }
 
     if (defaultsNotice) {
         AlertDialog(

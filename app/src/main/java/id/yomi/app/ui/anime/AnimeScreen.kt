@@ -73,6 +73,7 @@ import id.yomi.app.contract.SeriesOrigin
 import id.yomi.app.contract.SeriesStatus
 import id.yomi.app.contract.SourceId
 import id.yomi.app.ui.component.EmptyState
+import id.yomi.app.ui.component.ErrorState
 import id.yomi.app.ui.theme.YomiTheme
 import kotlinx.coroutines.launch
 
@@ -149,10 +150,22 @@ fun AnimeScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                series == null -> EmptyState(
-                    message = stringResource(R.string.anime_not_found),
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                series == null -> {
+                    // Gagal memuat: tampilkan galatnya dengan "Coba lagi". Selain itu judulnya memang tidak ada.
+                    val failure = state.error
+                    if (failure != null) {
+                        ErrorState(
+                            message = failure,
+                            onRetry = actions::onRetryLoad,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    } else {
+                        EmptyState(
+                            message = stringResource(R.string.anime_not_found),
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+                }
                 else -> AnimeBody(
                     series = series,
                     state = state,
@@ -235,6 +248,15 @@ fun AnimeScreen(
             state = dialog,
             onConfirm = actions::onConfirmDownload,
             onDismiss = actions::onDismissDownloadDialog,
+        )
+    }
+
+    state.alternatives?.let { alternatives ->
+        AlternativesSheet(
+            state = alternatives,
+            onSelect = actions::onAlternative,
+            onRetry = actions::onAlternatives,
+            onDismiss = actions::onDismissAlternatives,
         )
     }
 
@@ -535,5 +557,13 @@ private fun AnimeScreenNoEpisodesPreview() {
 private fun AnimeScreenNotFoundPreview() {
     YomiTheme(display = DisplaySettings()) {
         AnimeScreen(state = AnimeUiState(), actions = previewActions)
+    }
+}
+
+@Preview(showBackground = true, name = "Gagal memuat")
+@Composable
+private fun AnimeScreenErrorPreview() {
+    YomiTheme(display = DisplaySettings()) {
+        AnimeScreen(state = AnimeUiState(error = "Gagal memuat halaman anime"), actions = previewActions)
     }
 }

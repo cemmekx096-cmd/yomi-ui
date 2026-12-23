@@ -9,6 +9,7 @@ import id.yomi.app.contract.FileFormat
 import id.yomi.app.contract.QualityPreference
 import id.yomi.app.contract.ResumeTarget
 import id.yomi.app.contract.Series
+import id.yomi.app.contract.SeriesId
 import id.yomi.app.contract.SeriesOrigin
 import id.yomi.app.contract.SeriesStatus
 import id.yomi.app.contract.SourceId
@@ -31,6 +32,8 @@ data class AnimeUiState(
     val downloadDialog: DownloadDialogState? = null,
     /** True sekali setelah unduhan dimulai pada anime yang belum disukai: tampilkan tawaran "Tambah ke Disukai". */
     val favoriteOffer: Boolean = false,
+    /** Keadaan lembar Alternatif; null = tertutup. */
+    val alternatives: AlternativesState? = null,
     val isRefreshing: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
@@ -137,11 +140,23 @@ interface AnimeActions {
     fun onConfirmDownload(choice: DownloadChoice) {}
     fun onDismissDownloadDialog() {}
     fun onFavoriteOfferHandled(accepted: Boolean) {}
+
+    // ---- H1-B5: Alternatif dan muat ulang saat gagal ----
+    fun onAlternative(id: SeriesId) {}
+    fun onDismissAlternatives() {}
+    fun onRetryLoad() {}
 }
 
 /** Perpindahan keluar dari halaman anime. Diimplementasikan akar UI (bukan urusan ViewModel). */
 interface AnimeNavigation {
     fun back()
+
+    /**
+     * Membuka halaman anime lain (dipakai menu Alternatif). Mengembalikan true bila akar aplikasi menanganinya.
+     * Bawaannya false, dan penyambung menampilkan pemberitahuan. TODO(core): disambungkan di akar aplikasi.
+     */
+    fun openSeries(seriesId: SeriesId): Boolean = false
+
     fun openSource(id: SourceId)
     fun searchGenre(genre: String, inLibrary: Boolean)
     fun alternatives()
@@ -150,6 +165,25 @@ interface AnimeNavigation {
     fun filter()
     fun settings()
     fun play(episodeId: EpisodeId)
+}
+
+/** Satu baris di lembar Alternatif: judul yang sama di sumber lain. */
+data class AlternativeItem(
+    val id: SeriesId,
+    val title: String,
+    val coverUrl: String?,
+    /** Nama sumber; null untuk anime lokal. */
+    val sourceName: String?,
+    val subtitle: String?,
+)
+
+/** Isi lembar Alternatif. */
+sealed interface AlternativesState {
+    data object Loading : AlternativesState
+
+    data class Loaded(val items: List<AlternativeItem>) : AlternativesState
+
+    data class Failed(val message: String) : AlternativesState
 }
 
 /** Fitur yang belum tersedia, ditampilkan sebagai pemberitahuan sementara. */
