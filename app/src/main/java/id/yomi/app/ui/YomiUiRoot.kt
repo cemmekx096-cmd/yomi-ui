@@ -57,6 +57,7 @@ import id.yomi.app.ui.debug.themelab.ThemeLabActions
 import id.yomi.app.ui.debug.themelab.ThemeLabScreen
 import id.yomi.app.ui.debug.themelab.ThemeLabUiState
 import id.yomi.app.ui.downloads.DownloadsHost
+import id.yomi.app.ui.history.HistoryHost
 import id.yomi.app.ui.home.HomeHost
 import id.yomi.app.ui.shell.MainShell
 import id.yomi.app.ui.shell.MainTab
@@ -132,6 +133,7 @@ fun YomiUiRoot() {
         CompositionLocalProvider(LocalYomiServices provides readyServices) {
             // Angka asli dari layanan; angka di Lab tema menambah di atasnya (untuk menguji "99+").
             val badges = rememberShellBadgeCounts(readyServices)
+            val showSeries: (SeriesId) -> Unit = openSeries
             val animeNavigation = remember {
                 object : AnimeNavigation {
                     override fun back() {
@@ -169,6 +171,12 @@ fun YomiUiRoot() {
                     override fun play(episodeId: EpisodeId) {
                         notice = AnimeNotice.PLAYER
                     }
+
+                    // Dipakai menu Alternatif: membuka halaman anime lain.
+                    override fun openSeries(seriesId: SeriesId): Boolean {
+                        showSeries(seriesId)
+                        return true
+                    }
                 }
             }
             when (page) {
@@ -205,9 +213,8 @@ fun YomiUiRoot() {
                             modifier = Modifier.padding(padding),
                         )
 
-                        MainTab.HISTORY -> TabPlaceholder(
-                            title = stringResource(R.string.tab_history),
-                            stageLabel = "Batch 4",
+                        MainTab.HISTORY -> HistoryHost(
+                            onOpenSeries = openSeries,
                             modifier = Modifier.padding(padding),
                         )
                     }

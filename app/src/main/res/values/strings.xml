@@ -387,4 +387,21 @@
     <string name="anime_alternatives_loading">Mencari di sumber lain…</string>
     <string name="anime_alternatives_empty">Tidak ada alternatif di sumber lain.</string>
     <string name="anime_alternative_notice">Membuka judul alternatif butuh navigasi dari akar aplikasi, belum tersambung di APK UI.</string>
+    <string name="history_empty">Belum ada riwayat tontonan. Anime yang kamu tonton akan muncul di sini.</string>
+    <string name="history_menu">Opsi riwayat</string>
+    <string name="history_menu_clear_all">Hapus semua riwayat</string>
+    <string name="history_continue">Lanjut</string>
+    <string name="history_selected_count">%1$d dipilih</string>
+    <string name="history_selection_close">Batalkan pilihan</string>
+    <string name="history_share">Bagikan</string>
+    <string name="history_delete">Hapus dari riwayat</string>
+    <string name="history_select_all">Pilih semua</string>
+    <string name="history_invert">Balik pilihan</string>
+    <string name="history_delete_title">Hapus dari riwayat?</string>
+    <string name="history_delete_body">%1$d judul akan dihapus dari riwayat. Anime dan unduhannya tidak ikut terhapus.</string>
+    <string name="history_delete_yes">Hapus</string>
+    <string name="history_clear_title">Hapus semua riwayat?</string>
+    <string name="history_clear_body">Semua catatan riwayat akan dihapus. Anime dan unduhannya tidak ikut terhapus.</string>
+    <string name="history_clear_yes">Hapus semua</string>
+    <string name="history_cancel">Batal</string>
 </resources>
